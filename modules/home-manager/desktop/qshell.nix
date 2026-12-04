@@ -7,7 +7,6 @@
 
 let
   cfg = config.valentinus.desktop.quickshell;
-  c = config.lib.stylix.colors;
 
   iconDataDirs = lib.concatStringsSep ":" [
     "${config.gtk.iconTheme.package}/share"
@@ -29,52 +28,13 @@ let
     '';
   };
 
-  networkStatus = pkgs.writeShellApplication {
-    name = "network-status";
-    runtimeInputs = [
-      pkgs.gawk
-      pkgs.gnused
-      pkgs.iwd
-    ];
-    text = builtins.readFile ./qshell/scripts/network-status.sh;
-  };
-
-  gracefulSystemAction = pkgs.writeShellApplication {
-    name = "graceful-system-action";
-    runtimeInputs = [ pkgs.systemd ];
-    text = builtins.readFile ./qshell/scripts/graceful-system-action.sh;
-  };
-
-  runtimeConfig = pkgs.replaceVars ./qshell/RuntimeConfig.qml {
-    iwdEnabled = lib.boolToString cfg.capabilities.iwd.enable;
-    backlightEnabled = lib.boolToString cfg.capabilities.backlight.enable;
-    batteryEnabled = lib.boolToString cfg.capabilities.battery.enable;
+  runtimeConfig = import ./qshell/runtime-config.nix { inherit lib pkgs; } {
+    iwdEnabled = cfg.capabilities.iwd.enable;
+    backlightEnabled = cfg.capabilities.backlight.enable;
+    batteryEnabled = cfg.capabilities.battery.enable;
     batteryDevice = cfg.capabilities.battery.device;
-    notificationTimeoutMs = toString cfg.notificationTimeoutMs;
-
-    base00 = c.base00;
-    base01 = c.base01;
-    base02 = c.base02;
-    base03 = c.base03;
-    base05 = c.base05;
-    base08 = c.base08;
-    base0A = c.base0A;
-    base0D = c.base0D;
-
-    awk = lib.getExe pkgs.gawk;
-    brightnessctl = lib.getExe pkgs.brightnessctl;
-    cal = lib.getExe' pkgs.util-linux "cal";
-    cat = lib.getExe' pkgs.coreutils "cat";
-    env = lib.getExe' pkgs.coreutils "env";
-    free = lib.getExe' pkgs.procps "free";
-    gracefulSystemAction = lib.getExe gracefulSystemAction;
-    iwctl = lib.getExe' pkgs.iwd "iwctl";
-    networkStatus = lib.getExe networkStatus;
-    pavucontrol = lib.getExe pkgs.pavucontrol;
-    shell = lib.getExe pkgs.bash;
-    swaymsg = lib.getExe' pkgs.sway "swaymsg";
-    systemdRun = lib.getExe' pkgs.systemd "systemd-run";
-    wpctl = lib.getExe' pkgs.wireplumber "wpctl";
+    inherit (cfg) notificationTimeoutMs;
+    colors = config.lib.stylix.colors;
   };
 
   qmlFiles = [

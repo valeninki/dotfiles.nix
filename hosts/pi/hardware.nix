@@ -25,7 +25,6 @@
     kernelParams = [
       "zswap.enabled=0"
       "cpuidle.off=1"
-      "processor.max_cstate=1"
     ];
 
     kernel.sysctl = {
@@ -91,12 +90,12 @@
   services = {
     fstrim.enable = true;
     irqbalance.enable = true;
-    journald.extraConfig = ''
-      SystemMaxUse=50M
-      SystemMaxFileSize=10M
-      MaxRetentionSec=7day
-      Compress=yes
-    '';
+    journald.settings.Journal = {
+      SystemMaxUse = "50M";
+      SystemMaxFileSize = "10M";
+      MaxRetentionSec = "7day";
+      Compress = true;
+    };
   };
 
   systemd.oomd = {
@@ -119,21 +118,27 @@
           NEW_HASH=$(echo "${pkgs.raspberrypifw} ${pkgs.ubootRaspberryPi4_64bit} ${pkgs.raspberrypi-armstubs} ${configTxt}" | sha256sum | cut -d' ' -f1)
 
           if [ "$CURRENT_HASH" != "$NEW_HASH" ]; then
-            cp ${rpiFw}/bootcode.bin "$FIRMWARE/"
-            cp ${rpiFw}/fixup4.dat "$FIRMWARE/"
-            cp ${rpiFw}/fixup4db.dat "$FIRMWARE/"
-            cp ${rpiFw}/fixup4x.dat "$FIRMWARE/"
-            cp ${rpiFw}/start4.elf "$FIRMWARE/"
-            cp ${rpiFw}/start4db.elf "$FIRMWARE/"
-            cp ${rpiFw}/start4x.elf "$FIRMWARE/"
-            cp ${pkgs.ubootRaspberryPi4_64bit}/u-boot.bin "$FIRMWARE/u-boot-rpi4.bin"
-            cp ${pkgs.raspberrypi-armstubs}/armstub8-gic.bin "$FIRMWARE/"
-            cp ${configTxt} "$FIRMWARE/config.txt"
-            echo "$NEW_HASH" > "$FIRMWARE/.nix-firmware-hash"
+            # Record the hash only once every copy has succeeded.
+            (
+              set -e
+              cp ${rpiFw}/bootcode.bin "$FIRMWARE/"
+              cp ${rpiFw}/fixup4.dat "$FIRMWARE/"
+              cp ${rpiFw}/fixup4db.dat "$FIRMWARE/"
+              cp ${rpiFw}/fixup4x.dat "$FIRMWARE/"
+              cp ${rpiFw}/start4.elf "$FIRMWARE/"
+              cp ${rpiFw}/start4db.elf "$FIRMWARE/"
+              cp ${rpiFw}/start4x.elf "$FIRMWARE/"
+              cp ${pkgs.ubootRaspberryPi4_64bit}/u-boot.bin "$FIRMWARE/u-boot-rpi4.bin"
+              cp ${pkgs.raspberrypi-armstubs}/armstub8-gic.bin "$FIRMWARE/"
+              cp ${configTxt} "$FIRMWARE/config.txt"
+              echo "$NEW_HASH" > "$FIRMWARE/.nix-firmware-hash"
+            )
           fi
         else
-          echo "rpi-firmware: /boot/firmware is not mounted" >&2
-          exit 1
+          echo "rpi-firmware: $FIRMWARE is not mounted; boot firmware was not updated" >&2
+          # Not `exit`: snippets share one activation script, so it would skip
+          # every later snippet. The ERR trap still fails the activation.
+          false
         fi
       '';
       deps = [ ];

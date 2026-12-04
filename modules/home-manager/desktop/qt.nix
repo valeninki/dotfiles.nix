@@ -1,17 +1,7 @@
-{ lib, pkgs, ... }:
+_:
 
 {
-  home = {
-    packages = [
-      pkgs.qt6Packages.qt6ct
-      pkgs.adwaita-qt
-    ];
-
-    sessionVariables = {
-      QT_QPA_PLATFORM = "wayland;xcb";
-      QT_STYLE_OVERRIDE = lib.mkForce "Adwaita-dark";
-    };
-  };
+  home.sessionVariables.QT_QPA_PLATFORM = "wayland;xcb";
 
   gtk.enable = true;
 

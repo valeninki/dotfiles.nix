@@ -1,0 +1,205 @@
+/* Stylix colour scheme for Obsidian Minimal (dark).
+
+   Design in one paragraph: three families, each with one job.
+     surfaces  navy   base00 -> base02 (the scheme's own blues)
+     text      bone   base05, stepped down towards the background
+     accent    steel  one blue (links, focus, controls); nothing else is tinted
+   Headings, lists and tags stay neutral; hierarchy comes from size and weight.
+
+   Only variables Minimal / Obsidian document are set here. This rule is
+   `body.theme-dark` (0,2,1): it beats Minimal's `.theme-dark` defaults and
+   yields to anything saved in Style Settings, which injects
+   `body.theme-dark.css-settings-manager` (0,3,1). */
+
+/* @settings
+name: Stylix palette
+id: stylix-minimal
+settings:
+  -
+    id: stylix-heading-accent
+    title: Accent-coloured headings
+    description: Tint level 1-3 headings with the accent colour. Off keeps all headings in the text colour.
+    type: class-toggle
+  -
+    id: stylix-sidebar-flush
+    title: Flush sidebar
+    description: Draw the sidebar, ribbon and title bar on the editor background instead of one step darker.
+    type: class-toggle
+  -
+    id: stylix-serif-titles
+    title: Serif note titles
+    description: Set the note title and level 1 headings in the Stylix serif font.
+    type: class-toggle
+    default: true
+*/
+
+body {
+  /* Fonts come from stylix.fonts. Obsidian's own appearance settings, which
+     are written inline on <body>, still win. */
+  --font-interface-override: var(--stylix-font-sans);
+  --font-text-override: var(--stylix-font-sans);
+  --font-monospace-override: var(--stylix-font-mono);
+}
+
+body.theme-dark {
+  /* Tonal anchors used by the roles below */
+  --stylix-sunken: color-mix(in srgb, var(--stylix-base00) 80%, black);
+  --stylix-raised: color-mix(in srgb, var(--stylix-base01) 22%, var(--stylix-base00));
+
+  /* Minimal derives a few translucent colours from these */
+  --base-h: var(--stylix-bg-h);
+  --base-s: var(--stylix-bg-s);
+  --base-l: var(--stylix-bg-l);
+  --accent-h: var(--stylix-accent-h);
+  --accent-s: var(--stylix-accent-s);
+  --accent-l: var(--stylix-accent-l);
+
+  /* Surfaces: editor, then one step down for chrome, a faint wash for hover */
+  --bg1: var(--stylix-base00);
+  --bg2: var(--stylix-sunken);
+  --bg3: color-mix(in srgb, var(--stylix-base04) 12%, transparent);
+
+  /* Borders: hairline, hover, focus / strong outline (>= 3:1) */
+  --ui1: var(--stylix-base01);
+  --ui2: color-mix(in srgb, var(--stylix-base01) 50%, var(--stylix-base02));
+  --ui3: var(--stylix-base02);
+
+  /* Text: primary, secondary, muted (all >= 4.5:1 on every surface) */
+  --tx1: var(--stylix-base05);
+  --tx2: color-mix(in srgb, var(--stylix-base05) 72%, var(--stylix-base00));
+  --tx3: color-mix(in srgb, var(--stylix-base05) 60%, var(--stylix-base00));
+  --tx4: var(--stylix-base04);
+
+  /* Accent: links and focus (ax1), hover (ax2), filled controls (ax3) */
+  --ax1: var(--stylix-accent);
+  --ax2: color-mix(in srgb, var(--stylix-accent) 72%, var(--stylix-base06));
+  --ax3: var(--stylix-accent);
+  --sp1: var(--stylix-base00); /* text on accent: white would be 3:1 */
+
+  /* Selection and ==highlight== */
+  --hl1: color-mix(in srgb, var(--stylix-accent) 34%, transparent);
+  --hl2: color-mix(in srgb, var(--stylix-yellow) 26%, transparent);
+
+  /* Extended palette (callouts, code syntax, errors, graph) */
+  --color-red: var(--stylix-red);
+  --color-red-rgb: var(--stylix-red-rgb);
+  --color-orange: var(--stylix-orange);
+  --color-orange-rgb: var(--stylix-orange-rgb);
+  --color-yellow: var(--stylix-yellow);
+  --color-yellow-rgb: var(--stylix-yellow-rgb);
+  --color-green: var(--stylix-green);
+  --color-green-rgb: var(--stylix-green-rgb);
+  --color-cyan: var(--stylix-cyan);
+  --color-cyan-rgb: var(--stylix-cyan-rgb);
+  --color-blue: var(--stylix-blue);
+  --color-blue-rgb: var(--stylix-blue-rgb);
+  --color-purple: var(--stylix-purple);
+  --color-purple-rgb: var(--stylix-purple-rgb);
+  --color-pink: var(--stylix-pink);
+  --color-pink-rgb: var(--stylix-pink-rgb);
+
+  /* Obsidian's neutral ramp, for anything that bypasses Minimal's roles */
+  --color-base-00: var(--bg2);
+  --color-base-05: var(--bg2);
+  --color-base-10: var(--bg1);
+  --color-base-20: var(--stylix-raised);
+  --color-base-25: var(--stylix-raised);
+  --color-base-30: var(--ui1);
+  --color-base-35: var(--ui2);
+  --color-base-40: var(--ui3);
+  --color-base-50: var(--tx3);
+  --color-base-60: var(--tx3);
+  --color-base-70: var(--tx2);
+  --color-base-100: var(--tx1);
+  --color-accent: var(--ax1);
+  --color-accent-1: var(--ax1);
+  --color-accent-2: var(--ax2);
+
+  /* Links are underlined: accent vs text is only ~2.4:1, below the 3:1
+     WCAG 1.4.1 asks for when colour is the sole cue. Minimal drops the line. */
+  --link-decoration: underline;
+  --link-decoration-hover: underline;
+  --link-decoration-active: underline;
+  --link-external-decoration: underline;
+  --link-external-decoration-hover: underline;
+  --link-external-decoration-active: underline;
+  --link-color: var(--text-accent);
+  --link-color-hover: var(--text-accent-hover);
+  --link-external-color: var(--text-accent);
+  --link-external-color-hover: var(--text-accent-hover);
+  --link-unresolved-color: var(--text-accent);
+  --link-unresolved-opacity: 1; /* Obsidian's default 0.7 would drop it to ~3.4:1 */
+  --link-unresolved-decoration-style: dashed;
+
+  /* Reading: Fira Sans wants a little more leading than Minimal's 1.5 */
+  --line-height: 1.6;
+  --list-spacing: 0.15em;
+
+  /* Headings: restrained steps, weight does the work */
+  --inline-title-size: 1.9em;
+  --inline-title-weight: 650;
+  --h1-size: 1.55em;
+  --h2-size: 1.3em;
+  --h3-size: 1.12em;
+  --h4-size: 1em;
+  --h5-size: 0.9em;
+  --h6-size: 0.85em;
+  --h1-weight: 650;
+  --h2-weight: 600;
+  --h3-weight: 600;
+  --h4-weight: 600;
+  --h5-weight: 600;
+  --h6-weight: 500;
+  --h5-color: var(--text-muted);
+  --h6-color: var(--text-muted);
+
+  /* Quotes, code, embeds */
+  --blockquote-color: var(--text-muted);
+  --blockquote-border-thickness: 2px;
+  --blockquote-border-color: color-mix(in srgb, var(--ax1) 55%, var(--bg1));
+  --code-background: var(--stylix-raised);
+  --code-comment: var(--tx3);
+  --code-punctuation: var(--tx2);
+  --embed-background: transparent;
+  --embed-decoration-color: var(--ui2);
+
+  /* Tooltips: a navy step above the surface, not 90% black */
+  --tooltip-background: color-mix(in srgb, var(--stylix-base01) 85%, var(--stylix-base00));
+  --tooltip-color: var(--tx1);
+
+  /* Graph view */
+  --graph-line: var(--ui3);
+  --graph-node: var(--tx2);
+  --graph-node-focused: var(--ax2);
+  --graph-node-tag: var(--color-green);
+  --graph-node-attachment: var(--color-yellow);
+  --graph-node-unresolved: var(--tx3);
+}
+
+/* Settings toggles */
+body.theme-dark.stylix-heading-accent {
+  --h1-color: var(--ax2);
+  --h2-color: var(--ax2);
+  --h3-color: var(--ax2);
+}
+
+body.theme-dark.stylix-sidebar-flush {
+  --background-secondary: var(--bg1);
+  --ribbon-background: var(--bg1);
+  --titlebar-background: var(--bg1);
+  --titlebar-background-focused: var(--bg1);
+  --tab-container-background: var(--bg1);
+}
+
+body.theme-dark.stylix-serif-titles {
+  --inline-title-font: var(--stylix-font-serif), var(--font-text);
+  --h1-font: var(--stylix-font-serif), var(--font-text);
+}
+
+/* Keep the underline thin and slightly recessive, in both reading view and
+   Live Preview / source mode */
+body.theme-dark :is(a.internal-link, a.external-link, .cm-hmd-internal-link, .cm-link, .cm-url) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+}

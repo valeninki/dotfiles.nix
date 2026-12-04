@@ -12,7 +12,7 @@
 
   stylix = {
     enable = true;
-    image = lib.mkDefault ../../../assets/Wallpapers/prunus.png;
+    image = lib.mkDefault ../../../assets/Wallpapers/1920x1080/prunus.png;
     fonts = {
       sansSerif = {
         package = pkgs.fira;

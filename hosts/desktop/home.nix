@@ -1,6 +1,19 @@
-_:
+{ inputs, ... }:
 
 {
+  imports = [
+    inputs.steam-tui.homeManagerModules.default
+  ];
+
+  programs.steam-tui = {
+    enable = true;
+  };
+
+  programs.cargo = {
+    enable = true;
+    package = null;
+    settings.build.jobs = 6;
+  };
 
   valentinus.desktop.quickshell = {
     enable = true;

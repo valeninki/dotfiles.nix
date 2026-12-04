@@ -9,53 +9,24 @@
 }:
 
 let
-  networkStatus = pkgs.writeShellApplication {
-    name = "network-status";
-    runtimeInputs = [
-      pkgs.gawk
-      pkgs.gnused
-      pkgs.iwd
-    ];
-    text = builtins.readFile ./scripts/network-status.sh;
-  };
-  gracefulSystemAction = pkgs.writeShellApplication {
-    name = "graceful-system-action";
-    runtimeInputs = [ pkgs.systemd ];
-    text = builtins.readFile ./scripts/graceful-system-action.sh;
-  };
-
   # The standalone flake check has no Home Manager config. Use representative
   # capability and color values, but the same store-backed commands as the module.
-  runtimeConfig = pkgs.replaceVars ./RuntimeConfig.qml {
-    iwdEnabled = "true";
-    backlightEnabled = "true";
-    batteryEnabled = "true";
+  runtimeConfig = import ./runtime-config.nix { inherit lib pkgs; } {
+    iwdEnabled = true;
+    backlightEnabled = true;
+    batteryEnabled = true;
     batteryDevice = "BAT0";
-    notificationTimeoutMs = "5000";
-
-    base00 = "1d1f21";
-    base01 = "282a2e";
-    base02 = "373b41";
-    base03 = "969896";
-    base05 = "c5c8c6";
-    base08 = "cc6666";
-    base0A = "f0c674";
-    base0D = "81a2be";
-
-    awk = lib.getExe pkgs.gawk;
-    brightnessctl = lib.getExe pkgs.brightnessctl;
-    cal = lib.getExe' pkgs.util-linux "cal";
-    cat = lib.getExe' pkgs.coreutils "cat";
-    env = lib.getExe' pkgs.coreutils "env";
-    free = lib.getExe' pkgs.procps "free";
-    gracefulSystemAction = lib.getExe gracefulSystemAction;
-    iwctl = lib.getExe' pkgs.iwd "iwctl";
-    networkStatus = lib.getExe networkStatus;
-    pavucontrol = lib.getExe pkgs.pavucontrol;
-    shell = lib.getExe pkgs.bash;
-    swaymsg = lib.getExe' pkgs.sway "swaymsg";
-    systemdRun = lib.getExe' pkgs.systemd "systemd-run";
-    wpctl = lib.getExe' pkgs.wireplumber "wpctl";
+    notificationTimeoutMs = 5000;
+    colors = {
+      base00 = "1d1f21";
+      base01 = "282a2e";
+      base02 = "373b41";
+      base03 = "969896";
+      base05 = "c5c8c6";
+      base08 = "cc6666";
+      base0A = "f0c674";
+      base0D = "81a2be";
+    };
   };
 in
 runCommand "quickshell-qml-check"

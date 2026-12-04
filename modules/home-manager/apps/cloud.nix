@@ -36,6 +36,9 @@ let
          // macOS 10.11.x does not like trailing slash for rename/move.
   '';
 
+  # Upstream bug, still in 35.0.3: every start migrates the sync logs from
+  # AppDataLocation into ~/.config/Nextcloud. Drop once fixed; the override
+  # builds the client locally.
   nextcloudClient = pkgs.nextcloud-client.overrideAttrs (oldAttrs: {
     patches = (oldAttrs.patches or [ ]) ++ [ syncLogMigrationPatch ];
   });

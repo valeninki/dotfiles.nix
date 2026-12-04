@@ -1,5 +1,4 @@
 {
-  lib,
   pkgs,
   unixpkgs,
   ...
@@ -13,7 +12,7 @@
   console = {
     packages = [ pkgs.terminus_font ];
     font = "ter-v16b";
-    keyMap = lib.mkForce "trq";
+    keyMap = "trq";
     earlySetup = true;
   };
 
@@ -59,36 +58,49 @@
   };
 
   services = {
+    openssh = {
+      enable = true;
+      settings = {
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+        PermitRootLogin = "no";
+      };
+    };
+
+    # Opportunistic DoT falls back to plain DNS and does not resist an active
+    # downgrade.
     resolved = {
       enable = true;
       settings = {
         Resolve = {
-          DNS = [
-            "9.9.9.9#dns.quad9.net"
-            "149.112.112.112#dns.quad9.net"
-          ];
           DNSOverTLS = "opportunistic";
           DNSSEC = "allow-downgrade";
           Domains = [ "~." ];
-          FallbackDNS = [
-            "9.9.9.9#dns.quad9.net"
-            "149.112.112.112#dns.quad9.net"
-          ];
         };
       };
     };
     tailscale = {
       enable = true;
       package = unixpkgs.tailscale;
-      extraUpFlags = [
+      # extraUpFlags only apply together with authKeyFile.
+      extraSetFlags = [
         "--accept-dns"
         "--ssh"
       ];
     };
   };
 
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
+  nix = {
+    settings.experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 30d";
+      persistent = true;
+    };
+    optimise.automatic = true;
+  };
 }

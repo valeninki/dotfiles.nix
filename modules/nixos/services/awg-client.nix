@@ -20,10 +20,6 @@ let
 in
 {
 
-  imports = [
-    ../../../secrets
-  ];
-
   options.services.awg-client = {
     enable = lib.mkEnableOption "AmneziaWG client";
 
@@ -61,11 +57,6 @@ in
       }) awgParams
     );
 
-    boot = {
-      extraModulePackages = [ config.boot.kernelPackages.amneziawg ];
-      kernelModules = [ "amneziawg" ];
-    };
-
     networking = {
       wg-quick = {
         interfaces = {
@@ -75,6 +66,9 @@ in
             inherit (cfg) mtu;
             privateKeyFile = config.sops.secrets.${cfg.privateKeySecret}.path;
 
+            # PostUp, not PreUp: the interface does not exist yet in PreUp.
+            # Keeping these out of the generated config also keeps them out of
+            # the Nix store.
             postUp = ''
               awg set awg0 \
                 jc "$(cat ${config.sops.secrets."amneziawg/junkPacketCount".path})" \

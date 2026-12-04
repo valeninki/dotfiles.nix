@@ -24,8 +24,6 @@
     };
   };
 
-  console.useXkbConfig = true;
-
   sops.secrets = {
     "pi/root_password" = {
       sopsFile = ../../secrets/host-secrets.yaml;

@@ -37,15 +37,12 @@
 
     kernelModules = [
       "kvm-amd"
-      "v4l2loopback"
     ];
     extraModprobeConfig = ''
-      options v4l2loopback exclusive_caps=1 card_label="Virtual Camera"
       options iwlwifi power_save=0
       options iwlmvm power_scheme=1
       options cfg80211 ieee80211_regdom="TR"
     '';
-    extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
     kernelParams = [
       "zswap.enabled=1"
       "zswap.compressor=lz4"

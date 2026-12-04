@@ -17,6 +17,7 @@
       nerd-fonts.fira-code
       nerd-fonts.iosevka
       nerd-fonts.droid-sans-mono
+      inter
 
       ## Must have packages
       sops
@@ -27,7 +28,6 @@
       sl
 
       ## ADB
-      unixpkgs.samloader-rs
       android-tools
       heimdall
 
@@ -62,7 +62,6 @@
 
       ## Coding Things
       distrobox
-      unixpkgs.vscode
       bun
       # Claude Code hooks start as `node …`; ADR-0004 makes Node their runtime.
       nodejs_24
@@ -94,7 +93,6 @@
       jellyfin-tui
       unixpkgs.equibop
       unixpkgs.telegram-desktop
-      gcr
       unixpkgs.protonup-qt
       moonlight-qt
       gtkhash
@@ -120,6 +118,11 @@
     home-manager = {
       enable = true;
     };
+  };
+
+  valentinus.apps.obsidian = {
+    enable = true;
+    vaults = [ "Nextcloud/Documents/Vault" ];
   };
 
   services = {

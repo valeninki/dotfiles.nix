@@ -11,10 +11,6 @@ in
 
 {
 
-  imports = [
-    ../../../secrets
-  ];
-
   options.services.s3.enable = lib.mkEnableOption "Garage S3 Object Storage Node";
 
   config = lib.mkIf cfg.enable {
@@ -50,27 +46,16 @@ in
             GARAGE_METRICS_TOKEN=${config.sops.placeholder."garage/metrics_token"}
           '';
         };
-        "garage-webui.env" = {
-          # The Web UI uses a different environment variable name for the same token.
-          owner = "root";
-          group = "root";
-          mode = "0400";
-          content = ''
-            API_ADMIN_KEY=${config.sops.placeholder."garage/admin_token"}
-          '';
-        };
       };
     };
 
+    # RPC (3901) and admin (3903) listen on loopback only.
     networking = {
       firewall = {
         allowedTCPPorts = [
-          3900
-          3901
-          3902
-          3903
-          3904
-          3909
+          3900 # S3 API
+          3902 # S3 static website endpoint
+          3904 # K2V API
         ];
       };
     };
@@ -87,7 +72,7 @@ in
 
           replication_factor = 1;
 
-          rpc_bind_addr = "[::]:3901";
+          rpc_bind_addr = "127.0.0.1:3901";
           rpc_public_addr = "127.0.0.1:3901";
           rpc_secret = ""; # placeholder, overridden by environment file
 
@@ -108,37 +93,12 @@ in
           };
 
           admin = {
-            api_bind_addr = "[::]:3903";
+            api_bind_addr = "127.0.0.1:3903";
             admin_token = ""; # placeholder, overridden by environment file
             metrics_token = ""; # placeholder, overridden by environment file
           };
         };
         environmentFile = config.sops.templates."garage.env".path;
-      };
-    };
-
-    systemd = {
-      services = {
-        garage-webui = {
-          description = "Garage Web UI";
-          after = [
-            "network.target"
-            "garage.service"
-          ];
-          wantedBy = [ "multi-user.target" ];
-          serviceConfig = {
-            DynamicUser = true;
-            Environment = [
-              "PORT=3909"
-              "API_BASE_URL=http://127.0.0.1:3903"
-              "S3_ENDPOINT_URL=http://127.0.0.1:3900"
-              "S3_REGION=garage"
-            ];
-            EnvironmentFile = config.sops.templates."garage-webui.env".path;
-            ExecStart = "${pkgs.garage-webui}/bin/garage-webui";
-            Restart = "always";
-          };
-        };
       };
     };
   };

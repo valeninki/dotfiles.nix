@@ -32,20 +32,40 @@
     };
     firewall = {
       allowedUDPPorts = [ 9 ];
+      allowedUDPPortRanges = [
+        {
+          from = 4000;
+          to = 4007;
+        }
+        {
+          from = 8000;
+          to = 8010;
+        }
+      ];
     };
   };
 
-  services.scx.scheduler = "scx_bpfland";
+  services = {
+    scx-loader.config.default_sched = "scx_bpfland";
+    zfs.autoScrub.enable = true;
+  };
+
+  nix = {
+    daemonCPUSchedPolicy = "idle";
+    settings = {
+      max-jobs = 2;
+      cores = 4;
+    };
+  };
 
   stylix = {
-    image = ../../assets/Wallpapers/flowers.jpg;
-    # Folder colour matching the desktop wallpaper's warm orange palette.
+    image = ../../assets/Wallpapers/1920x1080/snowed_mountain.png;
     icons.package = pkgs.papirus-icon-theme.override {
-      color = "orange";
+      color = "white";
     };
     cursor = {
-      package = pkgs.catppuccin-cursors.frappeYellow;
-      name = "catppuccin-frappe-yellow-cursors";
+      package = pkgs.catppuccin-cursors.mochaLight;
+      name = "catppuccin-mocha-light-cursors";
     };
   };
 
@@ -63,30 +83,6 @@
     gaming = {
       steam = {
         enable = true;
-      };
-    };
-  };
-
-  systemd = {
-    services = {
-      s5-wol-trap = {
-        description = "S5 WoL Trap After AC Power Loss";
-        after = [ "network-online.target" ];
-        wants = [ "network-online.target" ];
-
-        script = ''
-          sleep 600
-
-          if loginctl list-users --no-legend | grep -q -v -E "greeter|sddm|gdm|root"; then
-            echo "User active. Poweroff not triggered."
-          else
-            echo "No active user, going to S5 power state."
-            systemctl poweroff
-          fi
-        '';
-        serviceConfig = {
-          Type = "simple";
-        };
       };
     };
   };

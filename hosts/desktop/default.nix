@@ -1,7 +1,4 @@
-{
-  inputs,
-  ...
-}:
+_:
 
 {
 
@@ -9,6 +6,7 @@
     ./configuration.nix
     ./hardware.nix
     ./awg.nix
+    ./nix-cache.nix
     ../../modules/nixos/disko/zfs.nix
     ../../modules/nixos/services/awg-client.nix
   ];

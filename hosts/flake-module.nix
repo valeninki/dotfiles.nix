@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   ...
 }:
@@ -34,6 +35,7 @@ let
             // nixpkgsConfig;
           };
         }
+        ../secrets
         ./${name}
       ]
       ++ modules;
@@ -57,16 +59,6 @@ let
         inputs.disko.nixosModules.disko
       ];
     };
-
-  mkVmServerHost =
-    { name }:
-    mkHost {
-      inherit name;
-      modules = [
-        (inputs.self + "/users/zen")
-        ../modules/nixos/base-vm-server.nix
-      ];
-    };
 in
 {
   flake = {
@@ -80,22 +72,9 @@ in
         name = "thinkpad";
       };
 
-      m1 = mkVmServerHost {
-        name = "servers/m1";
-      };
-
-      w1 = mkVmServerHost {
-        name = "servers/w1";
-      };
-
-      w2 = mkVmServerHost {
-        name = "servers/w2";
-      };
-
       pi = mkHost {
         system = "aarch64-linux";
         name = "pi";
-        nixpkgsConfig.permittedInsecurePackages = [ "pnpm-9.15.9" ];
         modules = [
           inputs.nixos-hardware.nixosModules.raspberry-pi-4
           inputs.disko.nixosModules.disko
@@ -105,4 +84,18 @@ in
       };
     };
   };
+
+  perSystem =
+    { lib, pkgs, ... }:
+    {
+      # `nix flake check` does not instantiate nixosConfigurations; this forces every host's toplevel.
+      checks.nixos-hosts = pkgs.writeText "nixos-hosts" (
+        lib.concatLines (
+          lib.mapAttrsToList (
+            name: host:
+            "${name} ${builtins.unsafeDiscardStringContext host.config.system.build.toplevel.drvPath}"
+          ) config.flake.nixosConfigurations
+        )
+      );
+    };
 }

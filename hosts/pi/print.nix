@@ -6,6 +6,12 @@
 }:
 
 {
+  # Only the hash is deployed; the plaintext beside it is for the administrator.
+  sops.secrets."cups/admin_password_hash" = {
+    sopsFile = ../../secrets/pi-cups.yaml;
+    mode = "0400";
+  };
+
   services.udev.extraRules = ''
     SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="232b", ATTRS{idProduct}=="a43c", ACTION=="add", MODE="0660", GROUP="lp", SYMLINK+="pantum-printer", TAG+="systemd", ENV{SYSTEMD_WANTS}="pantum-hotplug.service"
   '';
@@ -33,7 +39,7 @@
         isReadOnly = false;
       };
       "/run/secrets/cupsadmin-password" = {
-        hostPath = config.sops.secrets."pi/berry_password".path;
+        hostPath = config.sops.secrets."cups/admin_password_hash".path;
         isReadOnly = true;
       };
     };
@@ -41,15 +47,59 @@
     config = { pkgs, ... }: {
       nixpkgs.config.allowUnfree = true;
 
-      networking.enableIPv6 = false;
-      networking.interfaces."mv-end0".ipv4.addresses = [
-        {
-          address = "10.10.20.6";
-          prefixLength = 24;
-        }
-      ];
-      networking.defaultGateway = "10.10.20.1";
-      networking.nameservers = [ "10.10.20.1" ];
+      # The container's state was created on 26.05 without an explicit value.
+      system.stateVersion = "26.05";
+
+      # With mutable users, cupsadmin would keep its old password.
+      users.mutableUsers = false;
+
+      networking = {
+        enableIPv6 = false;
+        interfaces."mv-end0".ipv4.addresses = [
+          {
+            address = "10.10.20.6";
+            prefixLength = 24;
+          }
+        ];
+        defaultGateway = "10.10.20.1";
+        nameservers = [ "10.10.20.1" ];
+
+        firewall.enable = false;
+
+        nftables = {
+          enable = true;
+          ruleset = ''
+            table inet filter {
+              chain input {
+                type filter hook input priority filter; policy drop;
+
+                iif "lo" accept
+                ct state established,related accept
+
+                ip protocol icmp accept
+
+                ip saddr { 10.10.0.0/16, 100.64.0.0/10 } tcp dport 631 accept
+                ip saddr { 10.10.0.0/16, 100.64.0.0/10 } udp dport 631 accept
+
+                ip daddr 224.0.0.251 udp dport 5353 accept
+              }
+
+              chain output {
+                type filter hook output priority filter; policy drop;
+
+                oif "lo" accept
+                ct state established,related accept
+
+                ip protocol icmp accept
+
+                ip daddr 224.0.0.251 udp dport 5353 accept
+                ip daddr 10.10.20.1 tcp dport 53 accept
+                ip daddr 10.10.20.1 udp dport { 53, 123 } accept
+              }
+            }
+          '';
+        };
+      };
 
       users.users.cupsadmin = {
         isNormalUser = true;
@@ -59,133 +109,101 @@
         hashedPasswordFile = "/run/secrets/cupsadmin-password";
       };
 
-      services.ipp-usb.enable = true;
-
       environment.systemPackages = [
         pkgs.cups-filters
         pkgs.kitty.terminfo
       ];
 
-      services.avahi = {
-        enable = true;
-        nssmdns4 = true;
-        publish = {
+      services = {
+        ipp-usb.enable = true;
+
+        avahi = {
           enable = true;
-          userServices = true;
+          nssmdns4 = true;
+          settings.publish = {
+            disable-publishing = false;
+            disable-user-service-publishing = false;
+            publish-addresses = true;
+          };
+        };
+
+        printing = {
+          enable = true;
+          drivers = [ ];
+          listenAddresses = [ "*:631" ];
+          defaultShared = true;
+          extraConf = ''
+            ServerAlias pantum-cups pantum-cups.local 10.10.20.6 localhost 127.0.0.1
+            Browsing On
+            PreserveJobFiles No
+            MaxJobs 100
+            MaxJobsPerUser 20
+            LimitRequestBody 104857600
+
+            <Location />
+              Order allow,deny
+              Allow all
+            </Location>
+
+            <Location /admin>
+              Encryption Required
+              AuthType Default
+              Require user cupsadmin
+              Order deny,allow
+              Deny from all
+              Allow from 127.0.0.1
+              Allow from 10.10.0.0/16
+              Allow from 100.64.0.0/10
+              Satisfy all
+            </Location>
+
+            <Location /admin/conf>
+              Encryption Required
+              AuthType Default
+              Require user cupsadmin
+              Order deny,allow
+              Deny from all
+              Allow from 127.0.0.1
+              Allow from 10.10.0.0/16
+              Allow from 100.64.0.0/10
+              Satisfy all
+            </Location>
+          '';
         };
       };
 
-      services.printing = {
-        enable = true;
-        drivers = [ ];
-        listenAddresses = [ "*:631" ];
-        defaultShared = true;
-        extraConf = ''
-          ServerAlias pantum-cups pantum-cups.local 10.10.20.6 localhost 127.0.0.1
-          Browsing On
-          PreserveJobFiles No
-          MaxJobs 100
-          MaxJobsPerUser 20
-          LimitRequestBody 104857600
-
-          <Location />
-            Order allow,deny
-            Allow all
-          </Location>
-
-          <Location /admin>
-            Encryption Required
-            AuthType Default
-            Require user cupsadmin
-            Order deny,allow
-            Deny from all
-            Allow from 127.0.0.1
-            Allow from 10.10.0.0/16
-            Allow from 100.64.0.0/10
-            Satisfy all
-          </Location>
-
-          <Location /admin/conf>
-            Encryption Required
-            AuthType Default
-            Require user cupsadmin
-            Order deny,allow
-            Deny from all
-            Allow from 127.0.0.1
-            Allow from 10.10.0.0/16
-            Allow from 100.64.0.0/10
-            Satisfy all
-          </Location>
-        '';
-      };
-
-      hardware.printers = {
-        ensurePrinters = [
-          {
-            name = "Pantum_P2500W";
-            deviceUri = "ipp://localhost:60000/ipp/print";
-            model = "everywhere";
-            description = "Pantum P2500W Laser Printer";
-            ppdOptions = {
-              PageSize = "A4";
-              media = "A4";
-            };
-          }
-        ];
-        ensureDefaultPrinter = "Pantum_P2500W";
-      };
-
-      systemd.services.ensure-printers = {
+      # Not hardware.printers: since NixOS 26.11 it provisions queues in
+      # cups.service's ExecStartPost, before ipp-usb (ordered after cups.service)
+      # serves the printer, which fails cups.service.
+      systemd.services.pantum-queue = {
+        description = "Create the CUPS queue for the Pantum P2500W";
+        wantedBy = [ "multi-user.target" ];
         wants = [ "ipp-usb.service" ];
-        after = [ "ipp-usb.service" ];
-        preStart = ''
-          for i in {1..30}; do
+        after = [
+          "cups.service"
+          "ipp-usb.service"
+        ];
+        path = [ pkgs.cups ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          for _ in $(seq 30); do
             if (echo > /dev/tcp/127.0.0.1/60000) 2>/dev/null; then
+              lpadmin -p Pantum_P2500W -v ipp://localhost:60000/ipp/print -m everywhere \
+                -D 'Pantum P2500W Laser Printer' -o PageSize=A4 -o media=A4 -E
+              lpadmin -d Pantum_P2500W
               exit 0
             fi
             sleep 1
           done
+          echo "ipp-usb is not serving the printer on port 60000; queue not created" >&2
           exit 1
         '';
       };
 
       systemd.sockets.cups.socketConfig.FreeBind = true;
-
-      networking.firewall.enable = false;
-
-      networking.nftables = {
-        enable = true;
-        ruleset = ''
-          table inet filter {
-            chain input {
-              type filter hook input priority filter; policy drop;
-
-              iif "lo" accept
-              ct state established,related accept
-
-              ip protocol icmp accept
-
-              ip saddr { 10.10.0.0/16, 100.64.0.0/10 } tcp dport 631 accept
-              ip saddr { 10.10.0.0/16, 100.64.0.0/10 } udp dport 631 accept
-
-              ip daddr 224.0.0.251 udp dport 5353 accept
-            }
-
-            chain output {
-              type filter hook output priority filter; policy drop;
-
-              oif "lo" accept
-              ct state established,related accept
-
-              ip protocol icmp accept
-
-              ip daddr 224.0.0.251 udp dport 5353 accept
-              ip daddr 10.10.20.1 tcp dport 53 accept
-              ip daddr 10.10.20.1 udp dport { 53, 123 } accept
-            }
-          }
-        '';
-      };
     };
   };
 }

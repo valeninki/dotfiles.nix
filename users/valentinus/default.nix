@@ -13,12 +13,16 @@
       extraGroups = [
         "wheel"
         "video"
-        "network"
         "libvirtd"
         "kvm"
         "wireshark"
       ];
       shell = pkgs.fish;
+      openssh.authorizedKeys.keys = [
+        # desktop
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJsL3xFphZkGTsY/P+ZgT43avFhR1ZamFLRJptgGe7ZR valentinus@nixos"
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGJKD4C1Wkdb5T4Q3USTohWdywj8mKGiWy+HOg/934ip valentinus@thinkpad"
+      ];
     };
   };
   home-manager = {

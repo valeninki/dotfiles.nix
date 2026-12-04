@@ -1,3 +1,5 @@
+{ lib, pkgs, ... }:
+
 {
   services = {
     networkd-dispatcher = {
@@ -5,7 +7,9 @@
       rules."50-tailscale" = {
         onState = [ "routable" ];
         script = ''
-          ethtool -K "$IFACE" rx-udp-gro-forwarding on rx-gro-list off
+          if [ "$IFACE" = end0 ]; then
+            ${lib.getExe pkgs.ethtool} -K "$IFACE" rx-udp-gro-forwarding on rx-gro-list off
+          fi
         '';
       };
     };

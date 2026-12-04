@@ -17,6 +17,15 @@
     kernelPackages = lib.mkDefault pkgs.linuxPackages_6_18;
     tmp.cleanOnBoot = true;
 
+    # Sized for the 1 GiB ESP; lanzaboote (thinkpad) inherits this limit.
+    loader.systemd-boot.configurationLimit = lib.mkDefault 8;
+
+    kernelModules = [ "v4l2loopback" ];
+    extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
+    extraModprobeConfig = ''
+      options v4l2loopback exclusive_caps=1 card_label="Virtual Camera"
+    '';
+
     kernel.sysctl = {
       "vm.swappiness" = 10;
       "net.ipv4.tcp_fin_timeout" = 30;
@@ -43,21 +52,6 @@
     useDHCP = lib.mkDefault true;
 
     firewall = {
-      allowedUDPPorts = [ 51820 ];
-      allowedUDPPortRanges = [
-        {
-          from = 4000;
-          to = 4007;
-        }
-        {
-          from = 8000;
-          to = 8010;
-        }
-        {
-          from = 49152;
-          to = 65535;
-        }
-      ];
       trustedInterfaces = [
         "virbr0"
         "awg0"
@@ -103,34 +97,39 @@
       v4l-utils
       vulkan-tools
       wayland-utils
-      valenpkgs.devilutionx
-      valenpkgs.prime-agent
+      pipewire.jack
+      #      valenpkgs.devilutionx
       valenpkgs.topmem
       valenpkgs.netui
     ];
   };
 
   services = {
-    openssh.enable = true;
-    scx.enable = true;
+    scx-loader.enable = true;
     gvfs.enable = true;
     udisks2.enable = true;
 
     greetd = {
       enable = true;
       settings.default_session = {
+        # greetd's TOML parser rejects multi-line and literal strings: keep the
+        # command on one line without double quotes.
         command =
           let
             c = config.lib.stylix.colors;
           in
-          ''
-            ${pkgs.tuigreet}/bin/tuigreet \
-              --time \
-              --asterisks \
-              --user-menu \
-              --greeting "Welcome back, Kerem" \
-              --theme "container=#${c.base00};text=#${c.base05};border=#${c.base02};prompt=#${c.base0E};time=#${c.base03};action=#${c.base08};button=#${c.base05};input=#${c.base05}"
-          '';
+          lib.escapeShellArgs [
+            (lib.getExe pkgs.tuigreet)
+            "--time"
+            "--asterisks"
+            "--user-menu"
+            "--greeting"
+            "Welcome back, Kerem"
+            "--theme"
+            "container=#${c.base00};text=#${c.base05};border=#${c.base02};prompt=#${c.base0E};time=#${c.base03};action=#${c.base08};button=#${c.base05};input=#${c.base05}"
+            "--cmd"
+            "sway"
+          ];
         user = "greeter";
       };
     };
@@ -152,19 +151,18 @@
       pulse = {
         enable = true;
       };
-      jack = {
-        enable = true;
-      };
     };
     mullvad-vpn = {
       enable = true;
-      package = pkgs.mullvad-vpn;
+      gui.enable = true;
     };
   };
 
   programs = {
     sway = {
       enable = true;
+      # Installed by Home Manager (modules/home-manager/desktop/sway.nix).
+      package = null;
       xwayland.enable = true;
     };
     wireshark.enable = true;
