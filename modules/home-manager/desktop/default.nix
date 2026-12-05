@@ -5,5 +5,6 @@
     ./qshell.nix
     ./qt.nix
     ./sway.nix
+    ./vicinae.nix
   ];
 }

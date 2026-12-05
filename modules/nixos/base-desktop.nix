@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   valenpkgs,
   ...
@@ -163,6 +164,8 @@
       enable = true;
       # Installed by Home Manager (modules/home-manager/desktop/sway.nix).
       package = null;
+      # Vicinae replaces the default wmenu launcher.
+      extraPackages = lib.remove pkgs.wmenu options.programs.sway.extraPackages.default;
       xwayland.enable = true;
     };
     wireshark.enable = true;

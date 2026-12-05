@@ -58,6 +58,7 @@ Security is treated as a first-class concern: `sudo` is disabled in favor of `do
 **Desktop**
 - Sway (Wayland) with XWayland support, TR keyboard layout, and PiP sticky windows. Home Manager owns the Sway installation, so its config is validated at build time.
 - Custom Quickshell panel: status bar, system tray, notifications, and OCR screenshots.
+- Vicinae launcher (`Super+D`) for application search, and its native clipboard history for text and images (`Super+C`, one-week retention).
 - Stylix system-wide theming: Fira fonts, Papirus icons, Catppuccin cursors, dark polarity, terminal opacity 0.7.
 - greetd with a Stylix-themed tuigreet login and GNOME keyring.
 - v4l2loopback virtual camera on both desktop hosts.
@@ -173,7 +174,7 @@ Security is treated as a first-class concern: `sudo` is disabled in favor of `do
 │       ├── flake-module.nix
 │       ├── apps/            # kitty, zed, cloud, obsidian
 │       ├── cli/             # fish, neovim, tmux, k9s, eza, ai, yt-dlp
-│       └── desktop/         # sway, qshell, flameshot, lock, qt
+│       └── desktop/         # sway, qshell, vicinae, flameshot, lock, qt
 ├── secrets/                 # SOPS-encrypted secrets (see "Secrets")
 │   ├── default.nix          # sops-nix module + defaults
 │   ├── secrets.yaml         # Legacy: AWG keys, Garage tokens

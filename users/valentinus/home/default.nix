@@ -127,9 +127,6 @@
 
   services = {
     polkit-gnome.enable = true;
-    cliphist = {
-      enable = true;
-    };
   };
 
   dconf = {

@@ -8,6 +8,9 @@
 let
   modifier = "Mod4";
   toggleNotifications = "exec ${lib.getExe config.programs.quickshell.package} ipc call notificationCenter toggle";
+  vicinae = lib.getExe' config.programs.vicinae.package "vicinae";
+  menu = "${vicinae} toggle";
+  clipboardHistory = "${vicinae} deeplink 'vicinae://launch/clipboard/history?toggle=true'";
 in
 {
   home = {
@@ -19,7 +22,6 @@ in
       slurp
       tesseract4
       wl-clipboard
-      wofi
     ];
     sessionVariables.NIXOS_OZONE_WL = "1";
   };
@@ -37,9 +39,8 @@ in
     xwayland = true;
 
     config = {
-      inherit modifier;
+      inherit modifier menu;
       terminal = "kitty";
-      menu = "wofi --show drun";
       bindkeysToCode = true;
       bars = [ ];
 
@@ -77,11 +78,11 @@ in
         "F9" = toggleNotifications;
         "XF86NotificationCenter" = toggleNotifications;
         "${modifier}+t" = "exec kitty";
-        "${modifier}+d" = "exec wofi --show drun";
+        "${modifier}+d" = "exec ${menu}";
         "${modifier}+e" = "exec pcmanfm";
         "${modifier}+z" = "exec zeditor";
         "${modifier}+q" = "kill";
-        "${modifier}+c" = "exec cliphist list | wofi --dmenu | cliphist decode | wl-copy";
+        "${modifier}+c" = "exec ${clipboardHistory}";
         "${modifier}+f" = "fullscreen toggle";
         "${modifier}+l" = "exec swaylock";
 
