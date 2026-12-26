@@ -5,7 +5,7 @@
 }:
 
 let
-  printServer = "10.10.20.6";
+  printServer = "10.10.20.30";
 in
 {
   services.printing.enable = true;
