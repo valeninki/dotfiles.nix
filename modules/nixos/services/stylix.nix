@@ -52,6 +52,8 @@
     targets = {
       chromium.enable = false;
       gnome.enable = false;
+      # Its overlay rebuilds Inkscape and virt-manager instead of using the cache.
+      gtksourceview.enable = false;
       qt.enable = false;
     };
   };
