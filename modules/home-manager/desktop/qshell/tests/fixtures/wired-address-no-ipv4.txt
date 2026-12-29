@@ -1,0 +1,1 @@
+2: enp34s0    inet6 2001:db8::50/64 scope global dynamic \       valid_lft 86000sec preferred_lft 14000sec

@@ -2,6 +2,7 @@
 
 {
   iwdEnabled,
+  wiredEnabled,
   backlightEnabled,
   batteryEnabled,
   batteryDevice,
@@ -21,6 +22,16 @@ let
     text = builtins.readFile ./scripts/network-status.sh;
   };
 
+  wiredStatus = pkgs.writeShellApplication {
+    name = "wired-status";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gawk
+      pkgs.iproute2
+    ];
+    text = builtins.readFile ./scripts/wired-status.sh;
+  };
+
   gracefulSystemAction = pkgs.writeShellApplication {
     name = "graceful-system-action";
     runtimeInputs = [ pkgs.systemd ];
@@ -29,6 +40,7 @@ let
 in
 pkgs.replaceVars ./RuntimeConfig.qml {
   iwdEnabled = lib.boolToString iwdEnabled;
+  wiredEnabled = lib.boolToString wiredEnabled;
   backlightEnabled = lib.boolToString backlightEnabled;
   batteryEnabled = lib.boolToString batteryEnabled;
   inherit batteryDevice;
@@ -52,11 +64,13 @@ pkgs.replaceVars ./RuntimeConfig.qml {
   env = lib.getExe' pkgs.coreutils "env";
   free = lib.getExe' pkgs.procps "free";
   gracefulSystemAction = lib.getExe gracefulSystemAction;
+  ip = lib.getExe' pkgs.iproute2 "ip";
   iwctl = lib.getExe' pkgs.iwd "iwctl";
   networkStatus = lib.getExe networkStatus;
   pavucontrol = lib.getExe pkgs.pavucontrol;
   shell = lib.getExe pkgs.bash;
   swaymsg = lib.getExe' pkgs.sway "swaymsg";
   systemdRun = lib.getExe' pkgs.systemd "systemd-run";
+  wiredStatus = lib.getExe wiredStatus;
   wpctl = lib.getExe' pkgs.wireplumber "wpctl";
 }

@@ -13,6 +13,7 @@ let
   # capability and color values, but the same store-backed commands as the module.
   runtimeConfig = import ./runtime-config.nix { inherit lib pkgs; } {
     iwdEnabled = true;
+    wiredEnabled = true;
     backlightEnabled = true;
     batteryEnabled = true;
     batteryDevice = "BAT0";
@@ -65,6 +66,7 @@ runCommand "quickshell-qml-check"
     done
 
     bash source/tests/network-status.sh
+    bash source/tests/wired-status.sh
     bash source/tests/graceful-system-action.sh
 
     mkdir -p "$out"

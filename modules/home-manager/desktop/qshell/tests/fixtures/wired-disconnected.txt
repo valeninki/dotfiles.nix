@@ -1,0 +1,14 @@
+enp34s0/device/uevent DRIVER=r8169
+enp34s0/type 1
+enp34s0/carrier 0
+enp34s0/speed -1
+awg0/type 65534
+awg0/carrier 1
+mullvad/type 65534
+mullvad/carrier 1
+tailscale0/type 65534
+tailscale0/carrier 1
+tailscale0/speed -1
+virbr0/type 1
+virbr0/carrier 1
+virbr0/speed 10000

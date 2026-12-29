@@ -12,6 +12,9 @@ Scope {
   property string networkTooltipString: "Disconnected"
   property string networkDevice: ""
   property bool networkEnabled: false
+  property string wiredState: "disconnected"
+  property string wiredTooltipString: "Disconnected"
+  property bool wiredRefreshPending: false
   property string volumeLevel: "--"
   property bool volumeMuted: false
   property bool volumeRefreshPending: false
@@ -290,6 +293,27 @@ Scope {
       networkDetailsProcess.running = true
   }
 
+  function refreshWired() {
+    if (!runtimeConfig.wiredEnabled)
+      return
+    if (wiredProcess.running)
+      wiredRefreshPending = true
+    else
+      wiredProcess.running = true
+  }
+
+  function formatWiredTooltip(state, device, address, speed) {
+    const lines = device ? [device] : []
+    if (state === "disconnected")
+      return lines.concat("Disconnected").join("\n")
+
+    const mbps = Number(speed)
+    const link = !mbps ? "Unknown speed"
+      : mbps >= 1000 ? mbps / 1000 + " Gbps" : mbps + " Mbps"
+    return lines.concat(address || "No IPv4 address",
+      mbps > 0 && mbps < 1000 ? link + " (degraded)" : link).join("\n")
+  }
+
   function refreshVolumeTooltip() {
     if (!volumeTooltipProcess.running)
       volumeTooltipProcess.running = true
@@ -361,6 +385,45 @@ Scope {
 
   Process {
     id: networkToggleProcess
+  }
+
+  Process {
+    id: wiredProcess
+    command: [ root.runtimeConfig.wiredStatus ]
+
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const details = text.split("\n")
+        if (!["connected", "degraded", "no-ipv4", "disconnected"].includes(details[0]))
+          return
+        root.wiredState = details[0]
+        root.wiredTooltipString = root.formatWiredTooltip(
+          details[0], details[1], details[2], details[3])
+      }
+    }
+
+    onRunningChanged: {
+      if (!running && root.wiredRefreshPending) {
+        root.wiredRefreshPending = false
+        wiredRefreshTimer.start()
+      }
+    }
+  }
+
+  Process {
+    id: wiredMonitorProcess
+    command: [ root.runtimeConfig.ip, "-o", "monitor", "link", "address" ]
+    running: root.runtimeConfig.wiredEnabled
+
+    stdout: SplitParser {
+      onRead: wiredRefreshTimer.start()
+    }
+
+    onStarted: wiredRefreshTimer.start()
+    onRunningChanged: {
+      if (!running)
+        wiredMonitorRestartTimer.start()
+    }
   }
 
   Process {
@@ -780,6 +843,19 @@ Scope {
     id: sinksPendingTimer
     interval: 0
     onTriggered: root.refreshSinks()
+  }
+
+  // start() leaves a running timer alone, so bursts of link events coalesce.
+  Timer {
+    id: wiredRefreshTimer
+    interval: 250
+    onTriggered: root.refreshWired()
+  }
+
+  Timer {
+    id: wiredMonitorRestartTimer
+    interval: 5000
+    onTriggered: wiredMonitorProcess.running = true
   }
 
   Timer {

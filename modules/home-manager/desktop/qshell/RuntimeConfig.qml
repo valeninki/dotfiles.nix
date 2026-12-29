@@ -2,6 +2,7 @@ import QtQuick
 
 QtObject {
   readonly property bool iwdEnabled: "@iwdEnabled@" === "true"
+  readonly property bool wiredEnabled: "@wiredEnabled@" === "true"
   readonly property bool backlightEnabled: "@backlightEnabled@" === "true"
   readonly property bool batteryEnabled: "@batteryEnabled@" === "true"
   readonly property string batteryDevice: "@batteryDevice@"
@@ -23,11 +24,13 @@ QtObject {
   readonly property string env: "@env@"
   readonly property string free: "@free@"
   readonly property string gracefulSystemAction: "@gracefulSystemAction@"
+  readonly property string ip: "@ip@"
   readonly property string iwctl: "@iwctl@"
   readonly property string networkStatus: "@networkStatus@"
   readonly property string pavucontrol: "@pavucontrol@"
   readonly property string shell: "@shell@"
   readonly property string swaymsg: "@swaymsg@"
   readonly property string systemdRun: "@systemdRun@"
+  readonly property string wiredStatus: "@wiredStatus@"
   readonly property string wpctl: "@wpctl@"
 }

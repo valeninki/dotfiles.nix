@@ -30,6 +30,7 @@ let
 
   runtimeConfig = import ./qshell/runtime-config.nix { inherit lib pkgs; } {
     iwdEnabled = cfg.capabilities.iwd.enable;
+    wiredEnabled = cfg.capabilities.wired.enable;
     backlightEnabled = cfg.capabilities.backlight.enable;
     batteryEnabled = cfg.capabilities.battery.enable;
     batteryDevice = cfg.capabilities.battery.device;
@@ -63,6 +64,7 @@ in
 
     capabilities = {
       iwd.enable = lib.mkEnableOption "iwd-backed Wi-Fi controls";
+      wired.enable = lib.mkEnableOption "wired network status";
       backlight.enable = lib.mkEnableOption "backlight controls";
       battery = {
         enable = lib.mkEnableOption "battery status";

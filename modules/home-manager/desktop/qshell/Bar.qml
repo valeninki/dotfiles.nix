@@ -317,6 +317,68 @@ PanelWindow {
       }
 
       Item {
+        id: wiredItem
+        visible: root.runtimeConfig.wiredEnabled
+        anchors.verticalCenter: parent.verticalCenter
+        width: wiredIcon.implicitWidth
+        height: wiredIcon.implicitHeight
+
+        Text {
+          id: wiredIcon
+          text: root.backend.wiredState === "disconnected" ? "󰈂"
+            : root.backend.wiredState === "no-ipv4" ? "󰈀 󰋗"
+            : root.backend.wiredState === "degraded" ? "󰈀 󰀦" : "󰈀"
+          font.pixelSize: 14
+          color: root.backend.wiredState === "disconnected" ? root.runtimeConfig.base08
+            : root.backend.wiredState === "connected" ? root.runtimeConfig.base05
+            : root.runtimeConfig.base0A
+        }
+
+        MouseArea {
+          id: wiredMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          onEntered: root.backend.refreshWired()
+        }
+
+        PopupWindow {
+          visible: wiredMouse.containsMouse
+          color: "transparent"
+          grabFocus: false
+          implicitWidth: wiredPopupBody.implicitWidth
+          implicitHeight: wiredPopupBody.implicitHeight
+
+          anchor.item: wiredIcon
+          anchor.rect.x: -(implicitWidth - wiredIcon.width) / 2
+          anchor.rect.y: wiredIcon.height + 8
+          anchor.edges: Edges.Top | Edges.Left
+          anchor.gravity: Edges.Bottom | Edges.Right
+          anchor.adjustment: PopupAdjustment.SlideX
+
+          Rectangle {
+            id: wiredPopupBody
+            anchors.fill: parent
+            // Fixed size: a popup resized while open keeps showing its old frame.
+            implicitWidth: 240
+            implicitHeight: 72
+            color: root.runtimeConfig.base00
+            radius: 8
+
+            Text {
+              id: wiredPopupText
+              anchors.centerIn: parent
+              width: parent.width - 28
+              wrapMode: Text.WrapAnywhere
+              text: root.backend.wiredTooltipString
+              color: root.runtimeConfig.base05
+              font.family: "monospace"
+              font.pixelSize: 13
+            }
+          }
+        }
+      }
+
+      Item {
         id: ramItem
         anchors.verticalCenter: parent.verticalCenter
         width: ramRow.implicitWidth

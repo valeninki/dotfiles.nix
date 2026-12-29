@@ -19,6 +19,7 @@
     enable = true;
     capabilities = {
       iwd.enable = false;
+      wired.enable = true;
       backlight.enable = false;
       battery.enable = false;
     };
