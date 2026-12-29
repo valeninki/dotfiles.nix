@@ -32,7 +32,7 @@
       scale = "1";
       adaptive_sync = "on";
     };
-    "HDMI-A-1" = {
+    "DP-2" = {
       mode = "1920x1080@74.97Hz";
       position = "2560 0";
       scale = "1";
