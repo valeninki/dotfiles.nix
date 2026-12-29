@@ -89,7 +89,7 @@
       ## User packages
       ungoogled-chromium
       jellyfin-tui
-      equibop
+      unixpkgs.equibop
       unixpkgs.telegram-desktop
       unixpkgs.protonup-qt
       moonlight-qt
@@ -143,7 +143,6 @@
         "inode/directory" = [ "pcmanfm.desktop" ];
         "x-scheme-handler/https" = [ "chromium-browser.desktop" ];
         "x-scheme-handler/discord" = [ "equibop.desktop" ];
-        "x-scheme-handler/ror2mm" = [ "r2modman.desktop" ];
         "x-scheme-handler/tg" = [ "org.telegram.desktop.desktop" ];
         "x-scheme-handler/tonsite" = [ "org.telegram.desktop.desktop" ];
       };

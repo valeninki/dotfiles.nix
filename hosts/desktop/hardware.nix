@@ -43,8 +43,6 @@
       "zswap.compressor=lz4"
       "zswap.max_pool_percent=50"
       "zfs.zfs_arc_max=4294967296"
-      "r8169.disable_aspm=1"
-      "r8169.disable_autosuspend=1"
       "snd_hda_intel.enable=0,1"
     ];
   };
@@ -64,7 +62,6 @@
   services = {
     udev = {
       extraRules = ''
-        ACTION=="add|change", SUBSYSTEM=="net", KERNEL=="enp34s0", RUN+="${lib.getExe pkgs.ethtool} --set-eee $name eee off"
         ACTION=="add|change", SUBSYSTEM=="net", KERNEL=="enp34s0", RUN+="${pkgs.bash}/bin/bash -c 'echo enabled > /sys/class/net/$name/device/power/wakeup'"
       '';
     };

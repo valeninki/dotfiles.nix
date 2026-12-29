@@ -98,7 +98,6 @@
       vulkan-tools
       wayland-utils
       pipewire.jack
-      #      valenpkgs.devilutionx
       valenpkgs.topmem
       valenpkgs.netui
     ];
