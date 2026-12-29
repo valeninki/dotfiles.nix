@@ -10,7 +10,7 @@
           onEvent = "fish_command_not_found";
         };
         uclean = "nix-collect-garbage -d";
-        clean = "doas nix-collect-garbage -d && doas /run/current-system/bin/switch-to-configuration boot";
+        clean = "doas nix-collect-garbage --delete-older-than 14d && doas /run/current-system/bin/switch-to-configuration boot";
       };
       shellAliases = {
         rebuild = "doas nixos-rebuild switch --flake ~/.dots#(hostname)";
