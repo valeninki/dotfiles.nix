@@ -72,5 +72,4 @@ pkgs.replaceVars ./RuntimeConfig.qml {
   swaymsg = lib.getExe' pkgs.sway "swaymsg";
   systemdRun = lib.getExe' pkgs.systemd "systemd-run";
   wiredStatus = lib.getExe wiredStatus;
-  wpctl = lib.getExe' pkgs.wireplumber "wpctl";
 }

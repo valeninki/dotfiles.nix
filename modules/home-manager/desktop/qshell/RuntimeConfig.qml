@@ -32,5 +32,4 @@ QtObject {
   readonly property string swaymsg: "@swaymsg@"
   readonly property string systemdRun: "@systemdRun@"
   readonly property string wiredStatus: "@wiredStatus@"
-  readonly property string wpctl: "@wpctl@"
 }

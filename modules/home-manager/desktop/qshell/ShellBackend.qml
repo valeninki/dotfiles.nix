@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.I3
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
 import QtQuick
 
 Scope {
@@ -15,17 +16,13 @@ Scope {
   property string wiredState: "disconnected"
   property string wiredTooltipString: "Disconnected"
   property bool wiredRefreshPending: false
-  property string volumeLevel: "--"
+  readonly property PwNode audioSink: Pipewire.defaultAudioSink
+  readonly property PwNode audioSource: Pipewire.defaultAudioSource
+  property int volumeLevel: 0
   property bool volumeMuted: false
-  property bool volumeRefreshPending: false
   property bool volumeInitialized: false
-  property string volumeTooltipString: "--"
-  property string microphoneLevel: "--"
   property bool microphoneMuted: false
-  property bool microphoneRefreshPending: false
   property bool microphoneInitialized: false
-  property var audioSinks: []
-  property bool sinksRefreshPending: false
   property string brightnessLevel: "--"
   property bool brightnessInitialized: false
   property bool brightnessRefreshPending: false
@@ -71,6 +68,16 @@ Scope {
   property bool focusedWindowRefreshPending: false
 
   signal osdRequested(string type, var value)
+
+  onAudioSinkChanged: {
+    volumeInitialized = false
+    updateVolume()
+  }
+
+  onAudioSourceChanged: {
+    microphoneInitialized = false
+    updateMicrophone()
+  }
 
   onVolumeLevelChanged: {
     if (volumeInitialized)
@@ -147,94 +154,20 @@ Scope {
     calendarTooltipProcess.running = true
   }
 
-  function adjustVolume(step) {
-    volumeInitialized = true
-    const current = Number(volumeLevel)
-    if (!isNaN(current))
-      volumeLevel = String(Math.max(0, Math.min(100, current + step)))
-
-    if (step > 0)
-      volumeUpProcess.startDetached()
-    else
-      volumeDownProcess.startDetached()
-    refreshVolume()
-    volumeSettleTimer.restart()
-  }
-
-  function toggleVolumeMute() {
-    volumeInitialized = true
-    volumeMuted = !volumeMuted
-    volumeMuteProcess.startDetached()
-    refreshVolume()
-    volumeSettleTimer.restart()
-  }
-
-  function refreshVolume() {
-    if (volumeProcess.running)
-      volumeRefreshPending = true
-    else
-      volumeProcess.running = true
-  }
-
-  function setVolume(percent) {
-    volumeInitialized = true
-    const level = Math.max(0, Math.min(100, Math.round(percent)))
-    volumeLevel = String(level)
-    volumeSetProcess.command = [runtimeConfig.wpctl, "set-volume", "@DEFAULT_AUDIO_SINK@", level + "%"]
-    volumeSetProcess.startDetached()
-    volumeSettleTimer.restart()
-  }
-
-  function refreshMicrophone() {
-    if (microphoneProcess.running)
-      microphoneRefreshPending = true
-    else
-      microphoneProcess.running = true
-  }
-
-  function toggleMicrophoneMute() {
-    microphoneInitialized = true
-    microphoneMuted = !microphoneMuted
-    microphoneMuteProcess.startDetached()
-    microphoneSettleTimer.restart()
-  }
-
-  function refreshSinks() {
-    if (sinksProcess.running)
-      sinksRefreshPending = true
-    else
-      sinksProcess.running = true
-  }
-
-  function selectSink(id) {
-    if (!audioSinks.some(sink => sink.id === id))
+  // Unbinding a node reports zero volume, so only read nodes that are ready.
+  function updateVolume() {
+    if (!audioSink?.ready || !audioSink.audio)
       return
-    sinkSelectProcess.command = [runtimeConfig.wpctl, "set-default", String(id)]
-    sinkSelectProcess.startDetached()
-    sinkSettleTimer.restart()
+    volumeLevel = Math.round(audioSink.audio.volume * 100)
+    volumeMuted = audioSink.audio.muted
+    volumeInitialized = true
   }
 
-  function parseSinks(status) {
-    const sinks = []
-    let inSinks = false
-    const lines = status.split("\n")
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      if (/\bSinks:\s*$/.test(line)) {
-        inSinks = true
-        continue
-      }
-      if (!inSinks)
-        continue
-      if (/\bSources:\s*$/.test(line) || /^Video\s*$/.test(line))
-        break
-      const match = /^\s*[│| ]*([*]?)\s*(\d+)\.\s+(.+?)\s*$/.exec(line)
-      if (match) {
-        const name = match[3].replace(/\s+\[vol:[^\]]*\]\s*$/, "")
-        sinks.push({ id: Number(match[2]), name: name, isDefault: match[1] === "*" })
-      }
-    }
-    return sinks
+  function updateMicrophone() {
+    if (!audioSource?.ready || !audioSource.audio)
+      return
+    microphoneMuted = audioSource.audio.muted
+    microphoneInitialized = true
   }
 
   function adjustBrightness(step) {
@@ -312,11 +245,6 @@ Scope {
       : mbps >= 1000 ? mbps / 1000 + " Gbps" : mbps + " Mbps"
     return lines.concat(address || "No IPv4 address",
       mbps > 0 && mbps < 1000 ? link + " (degraded)" : link).join("\n")
-  }
-
-  function refreshVolumeTooltip() {
-    if (!volumeTooltipProcess.running)
-      volumeTooltipProcess.running = true
   }
 
   function refreshBrightness() {
@@ -426,119 +354,29 @@ Scope {
     }
   }
 
-  Process {
-    id: volumeProcess
-    command: [ root.runtimeConfig.wpctl, "get-volume", "@DEFAULT_AUDIO_SINK@" ]
-
-    stdout: StdioCollector {
-      onStreamFinished: {
-        const match = /^Volume:\s*(\d+(?:\.\d+)?)\s*(\[MUTED\])?\s*$/.exec(text.trim())
-        if (!match)
-          return
-        root.volumeLevel = String(Math.round(Number(match[1]) * 100))
-        root.volumeMuted = !!match[2]
-        root.volumeInitialized = true
-      }
-    }
-
-    onRunningChanged: {
-      if (!running && root.volumeRefreshPending) {
-        root.volumeRefreshPending = false
-        volumePendingTimer.start()
-      }
-    }
+  PwObjectTracker {
+    objects: [ root.audioSink, root.audioSource ]
   }
 
-  Process {
-    id: microphoneProcess
-    command: [ root.runtimeConfig.wpctl, "get-volume", "@DEFAULT_AUDIO_SOURCE@" ]
-
-    stdout: StdioCollector {
-      onStreamFinished: {
-        const match = /^Volume:\s*(\d+(?:\.\d+)?)\s*(\[MUTED\])?\s*$/.exec(text.trim())
-        if (!match)
-          return
-        root.microphoneLevel = String(Math.round(Number(match[1]) * 100))
-        root.microphoneMuted = !!match[2]
-        root.microphoneInitialized = true
-      }
-    }
-
-    onRunningChanged: {
-      if (!running && root.microphoneRefreshPending) {
-        root.microphoneRefreshPending = false
-        microphonePendingTimer.start()
-      }
-    }
+  Connections {
+    target: root.audioSink
+    function onReadyChanged() { root.updateVolume() }
   }
 
-  Process {
-    id: sinksProcess
-    command: [ root.runtimeConfig.wpctl, "status" ]
-
-    stdout: StdioCollector {
-      onStreamFinished: root.audioSinks = root.parseSinks(text)
-    }
-
-    onRunningChanged: {
-      if (!running && root.sinksRefreshPending) {
-        root.sinksRefreshPending = false
-        sinksPendingTimer.start()
-      }
-    }
+  Connections {
+    target: root.audioSink?.audio ?? null
+    function onVolumesChanged() { root.updateVolume() }
+    function onMutedChanged() { root.updateVolume() }
   }
 
-  Process {
-    id: volumeTooltipProcess
-    command: [ root.runtimeConfig.wpctl, "inspect", "@DEFAULT_AUDIO_SINK@" ]
-
-    stdout: StdioCollector {
-      onStreamFinished: {
-        const lines = text.split("\n")
-        for (let i = 0; i < lines.length; i++) {
-          if (!lines[i].includes("node.description"))
-            continue
-
-          const separator = lines[i].indexOf(" = ")
-          if (separator >= 0) {
-            root.volumeTooltipString = lines[i]
-              .slice(separator + 3)
-              .trim()
-              .replace(/^\"|\"$/g, "") || "--"
-            return
-          }
-        }
-        root.volumeTooltipString = "--"
-      }
-    }
+  Connections {
+    target: root.audioSource
+    function onReadyChanged() { root.updateMicrophone() }
   }
 
-  Process {
-    id: volumeUpProcess
-    command: [ root.runtimeConfig.wpctl, "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", "5%+" ]
-  }
-
-  Process {
-    id: volumeDownProcess
-    command: [ root.runtimeConfig.wpctl, "set-volume", "@DEFAULT_AUDIO_SINK@", "5%-" ]
-  }
-
-  Process {
-    id: volumeMuteProcess
-    command: [ root.runtimeConfig.wpctl, "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle" ]
-  }
-
-  Process {
-    id: volumeSetProcess
-  }
-
-  Process {
-    id: microphoneMuteProcess
-    command: [ root.runtimeConfig.wpctl, "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle" ]
-  }
-
-  Process {
-    id: sinkSelectProcess
+  Connections {
+    target: root.audioSource?.audio ?? null
+    function onMutedChanged() { root.updateMicrophone() }
   }
 
   Process {
@@ -779,30 +617,13 @@ Scope {
     }
   }
 
-  // Frequent asynchronous queries also catch wpctl changes made by Sway media keys.
+  // Frequent queries also catch brightness changes made outside the shell.
   Timer {
     interval: 750
-    running: true
+    running: root.runtimeConfig.backlightEnabled
     repeat: true
     triggeredOnStart: true
-    onTriggered: {
-      root.refreshVolume()
-      root.refreshMicrophone()
-      root.refreshBrightness()
-    }
-  }
-
-  // The detached set command may still be running when the immediate query finishes.
-  Timer {
-    id: volumeSettleTimer
-    interval: 200
-    onTriggered: root.refreshVolume()
-  }
-
-  Timer {
-    id: volumePendingTimer
-    interval: 0
-    onTriggered: root.refreshVolume()
+    onTriggered: root.refreshBrightness()
   }
 
   Timer {
@@ -815,34 +636,6 @@ Scope {
     id: brightnessPendingTimer
     interval: 0
     onTriggered: root.refreshBrightness()
-  }
-
-  Timer {
-    id: microphoneSettleTimer
-    interval: 200
-    onTriggered: root.refreshMicrophone()
-  }
-
-  Timer {
-    id: microphonePendingTimer
-    interval: 0
-    onTriggered: root.refreshMicrophone()
-  }
-
-  Timer {
-    id: sinkSettleTimer
-    interval: 400
-    onTriggered: {
-      root.refreshSinks()
-      root.refreshVolumeTooltip()
-      root.refreshVolume()
-    }
-  }
-
-  Timer {
-    id: sinksPendingTimer
-    interval: 0
-    onTriggered: root.refreshSinks()
   }
 
   // start() leaves a running timer alone, so bursts of link events coalesce.
