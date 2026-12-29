@@ -51,13 +51,17 @@
     zfs.autoScrub.enable = true;
   };
 
+  # greetd is Type=idle, so a pending wait-online job delays the login prompt.
+  systemd.network.wait-online.enable = false;
+
   nix = {
     daemonCPUSchedPolicy = "idle";
     settings = {
       connect-timeout = 5;
       max-jobs = 2;
-      cores = 4;
+      cores = 8;
     };
+    optimise.dates = [ "weekly" ];
   };
 
   stylix = {
