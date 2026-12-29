@@ -30,6 +30,7 @@
       mode = "2560x1440@144Hz";
       position = "0 0";
       scale = "1";
+      adaptive_sync = "on";
     };
     "HDMI-A-1" = {
       mode = "1920x1080@74.97Hz";
