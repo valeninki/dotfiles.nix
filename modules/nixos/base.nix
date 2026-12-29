@@ -52,6 +52,11 @@
     ];
   };
 
+  documentation = {
+    doc.enable = false;
+    nixos.enable = false;
+  };
+
   programs = {
     fish.enable = true;
     nix-ld.enable = true;

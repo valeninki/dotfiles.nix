@@ -20,7 +20,12 @@ in
       pcmanfm
       playerctl
       slurp
-      tesseract4
+      (tesseract4.override {
+        enableLanguages = [
+          "eng"
+          "tur"
+        ];
+      })
       wl-clipboard
     ];
     sessionVariables.NIXOS_OZONE_WL = "1";

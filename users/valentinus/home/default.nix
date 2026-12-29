@@ -15,8 +15,6 @@
 
       ## Fonts
       nerd-fonts.fira-code
-      nerd-fonts.iosevka
-      nerd-fonts.droid-sans-mono
       inter
 
       ## Must have packages
@@ -91,7 +89,7 @@
       ## User packages
       ungoogled-chromium
       jellyfin-tui
-      unixpkgs.equibop
+      equibop
       unixpkgs.telegram-desktop
       unixpkgs.protonup-qt
       moonlight-qt
@@ -99,7 +97,7 @@
       remmina
       amberol
       chessx
-      rustdesk
+      rustdesk-flutter
       prismlauncher
       libreoffice
       darktable

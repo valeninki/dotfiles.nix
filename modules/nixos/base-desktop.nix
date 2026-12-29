@@ -107,6 +107,7 @@
 
   services = {
     scx-loader.enable = true;
+    speechd.enable = false;
     gvfs.enable = true;
     udisks2.enable = true;
 
@@ -177,6 +178,7 @@
   virtualisation = {
     libvirtd = {
       enable = true;
+      qemu.package = pkgs.qemu_kvm;
     };
     spiceUSBRedirection = {
       enable = true;
