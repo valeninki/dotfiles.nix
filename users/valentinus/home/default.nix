@@ -137,6 +137,9 @@
   };
 
   xdg = {
+    configFile."mpv/mpv.conf".text = ''
+      hwdec=auto-safe
+    '';
     mimeApps = {
       enable = true;
       defaultApplications = {
