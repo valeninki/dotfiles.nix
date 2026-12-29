@@ -6,6 +6,7 @@
       timeout = 1;
       generic-extlinux-compatible = {
         enable = true;
+        configurationLimit = 8;
         useGenerationDeviceTree = true;
       };
       grub.enable = false;
