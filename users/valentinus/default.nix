@@ -25,6 +25,11 @@
       ];
     };
   };
+
+  # dconf activation runs outside the user session; GVfs crashes there and
+  # leaves a dead FUSE mount on ~/.gvfs.
+  systemd.services.home-manager-valentinus.environment.GIO_USE_VFS = "local";
+
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
