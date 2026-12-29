@@ -54,6 +54,7 @@
   nix = {
     daemonCPUSchedPolicy = "idle";
     settings = {
+      connect-timeout = 5;
       max-jobs = 2;
       cores = 4;
     };
