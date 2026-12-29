@@ -17,6 +17,7 @@
         canTouchEfiVariables = true;
         efiSysMountPoint = "/boot";
       };
+      timeout = 1;
     };
   };
 
