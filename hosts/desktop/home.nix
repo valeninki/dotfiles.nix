@@ -26,13 +26,13 @@
 
   wayland.windowManager.sway.config.output = {
     "DP-1" = {
-	  mode = "2560x1440@144Hz";
-	  position = "0 0";
-	  scale = "1";
-	};
+      mode = "2560x1440@144Hz";
+      position = "0 0";
+      scale = "1";
+    };
     "HDMI-A-1" = {
       mode = "1920x1080@74.97Hz";
-      position = "0 0";
+      position = "2560 0";
       scale = "1";
     };
   };
