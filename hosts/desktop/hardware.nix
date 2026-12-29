@@ -28,10 +28,7 @@
         "sd_mod"
         "zstd"
       ];
-      kernelModules = [
-        "lz4"
-        "amdgpu"
-      ];
+      kernelModules = [ "lz4" ];
     };
 
     kernelModules = [
