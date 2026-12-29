@@ -55,7 +55,6 @@
     firewall = {
       trustedInterfaces = [
         "virbr0"
-        "awg0"
       ];
     };
   };
