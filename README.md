@@ -81,7 +81,7 @@ Security is treated as a first-class concern: `sudo` is disabled in favor of `do
 - systemd-networkd with nftables firewall, opportunistic DNS-over-TLS to Quad9 (encrypted when port 853 is reachable, plain DNS otherwise), and BBR + fq congestion control.
 
 **Printing**
-- The Pi runs CUPS in a container (`pantum-cups`, 10.10.20.6) that shares a USB Pantum P2500W through ipp-usb.
+- The Pi runs CUPS in a container (`pantum-cups`, 10.10.20.30) that shares a USB Pantum P2500W through ipp-usb.
 - Desktop hosts add that queue automatically when the print server is reachable and keep their existing queues when it is not.
 
 **Security**

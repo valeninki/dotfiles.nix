@@ -57,7 +57,7 @@
         enableIPv6 = false;
         interfaces."mv-end0".ipv4.addresses = [
           {
-            address = "10.10.20.6";
+            address = "10.10.20.30";
             prefixLength = 24;
           }
         ];
@@ -133,7 +133,7 @@
           listenAddresses = [ "*:631" ];
           defaultShared = true;
           extraConf = ''
-            ServerAlias pantum-cups pantum-cups.local 10.10.20.6 localhost 127.0.0.1
+            ServerAlias pantum-cups pantum-cups.local 10.10.20.30 localhost 127.0.0.1
             Browsing On
             PreserveJobFiles No
             MaxJobs 100
