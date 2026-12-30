@@ -14,16 +14,28 @@ let
       *) echo 0 > /sys/class/leds/platform::micmute/brightness ;;
     esac
   '';
+  # Broadcast reaches the desktop from the home LAN. Away from home, unicast goes
+  # through the Tailscale subnet router, which needs a static ARP entry for it.
+  wakeDesktop = pkgs.writeShellScriptBin "wake-desktop" ''
+    for ip in 10.10.10.255 10.10.10.50; do
+      ${pkgs.wakeonlan}/bin/wakeonlan -i "$ip" 00:d8:61:54:cb:c7
+    done
+  '';
 in
 
 {
 
-  home.packages = [ pkgs.brightnessctl ];
+  home.packages = [
+    pkgs.brightnessctl
+    pkgs.wakeonlan
+    wakeDesktop
+  ];
 
   valentinus.desktop.quickshell = {
     enable = true;
     capabilities = {
       iwd.enable = true;
+      wired.enable = true;
       backlight.enable = true;
       battery = {
         enable = true;

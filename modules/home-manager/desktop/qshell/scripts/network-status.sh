@@ -18,21 +18,24 @@ device="$(
 )"
 powered="$(awk -v device="$device" '$1 == device { print $3; exit }' <<<"$devices")"
 
+state="off"
 if [[ "$powered" == "on" ]]; then
-  station="$("$iwctl_bin" station "$device" show 2>/dev/null || true)"
+  station="$("$iwctl_bin" station "$device" show 2>/dev/null | sed 's/\x1B\[[0-9;]*m//g' || true)"
+  # iwd already reports the network while it is still connecting to it.
+  case "$(awk '$1 == "State" { print $2; exit }' <<<"$station")" in
+    connected | roaming) state="connected" ;;
+    connecting) state="connecting" ;;
+    *) state="disconnected" ;;
+  esac
   ssid="$(
-    awk '{
-        gsub(/\x1B\[[0-9;]*m/, "")
-      }
-      /Connected network/ {
-          line=$0
-          sub(/^.*Connected network[[:space:]]+/, "", line)
-          print line
-          exit
-        }' <<<"$station"
+    awk '/Connected network/ {
+      sub(/^.*Connected network[[:space:]]+/, "")
+      print
+      exit
+    }' <<<"$station"
   )"
 else
   ssid="Wi-Fi off"
 fi
 
-printf '%s\n%s\n%s\n' "${ssid:-Disconnected}" "${powered:-off}" "$device"
+printf '%s\n%s\n%s\n%s\n' "${ssid:-Disconnected}" "${powered:-off}" "$device" "$state"

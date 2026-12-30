@@ -13,9 +13,16 @@ Scope {
   property string networkTooltipString: "Disconnected"
   property string networkDevice: ""
   property bool networkEnabled: false
+  property string networkState: "disconnected"
+  property bool networkRefreshPending: false
   property string wiredState: "disconnected"
   property string wiredTooltipString: "Disconnected"
   property bool wiredRefreshPending: false
+  // A usable link wins over one that is still coming up; cable before Wi-Fi.
+  readonly property string activeNetwork: wiredState === "connected" || wiredState === "degraded"
+    ? "wired" : networkState === "connected" ? "wifi"
+    : wiredState === "no-ipv4" ? "wired"
+    : networkState === "connecting" ? "wifi" : "none"
   readonly property PwNode audioSink: Pipewire.defaultAudioSink
   readonly property PwNode audioSource: Pipewire.defaultAudioSource
   property int volumeLevel: 0
@@ -208,6 +215,7 @@ Scope {
       return
 
     networkEnabled = !networkEnabled
+    networkState = networkEnabled ? "connecting" : "off"
     networkTooltipString = networkEnabled ? "Connecting..." : "Wi-Fi off"
     networkToggleProcess.command = [
       runtimeConfig.iwctl,
@@ -222,7 +230,11 @@ Scope {
   }
 
   function refreshNetwork() {
-    if (runtimeConfig.iwdEnabled && !networkDetailsProcess.running)
+    if (!runtimeConfig.iwdEnabled)
+      return
+    if (networkDetailsProcess.running)
+      networkRefreshPending = true
+    else
       networkDetailsProcess.running = true
   }
 
@@ -307,6 +319,14 @@ Scope {
         root.networkTooltipString = details[0] || "Disconnected"
         root.networkEnabled = details[1] === "on"
         root.networkDevice = details[2] || ""
+        root.networkState = details[3] || "disconnected"
+      }
+    }
+
+    onRunningChanged: {
+      if (!running && root.networkRefreshPending) {
+        root.networkRefreshPending = false
+        linkRefreshTimer.start()
       }
     }
   }
@@ -333,24 +353,24 @@ Scope {
     onRunningChanged: {
       if (!running && root.wiredRefreshPending) {
         root.wiredRefreshPending = false
-        wiredRefreshTimer.start()
+        linkRefreshTimer.start()
       }
     }
   }
 
   Process {
-    id: wiredMonitorProcess
+    id: linkMonitorProcess
     command: [ root.runtimeConfig.ip, "-o", "monitor", "link", "address" ]
-    running: root.runtimeConfig.wiredEnabled
+    running: root.runtimeConfig.wiredEnabled || root.runtimeConfig.iwdEnabled
 
     stdout: SplitParser {
-      onRead: wiredRefreshTimer.start()
+      onRead: linkRefreshTimer.start()
     }
 
-    onStarted: wiredRefreshTimer.start()
+    onStarted: linkRefreshTimer.start()
     onRunningChanged: {
       if (!running)
-        wiredMonitorRestartTimer.start()
+        linkMonitorRestartTimer.start()
     }
   }
 
@@ -626,7 +646,6 @@ Scope {
     repeat: true
     triggeredOnStart: true
     onTriggered: {
-      root.refreshNetwork()
       root.refreshPowerProfile()
       if (!ramProcess.running)
         ramProcess.running = true
@@ -653,15 +672,18 @@ Scope {
 
   // start() leaves a running timer alone, so bursts of link events coalesce.
   Timer {
-    id: wiredRefreshTimer
+    id: linkRefreshTimer
     interval: 250
-    onTriggered: root.refreshWired()
+    onTriggered: {
+      root.refreshWired()
+      root.refreshNetwork()
+    }
   }
 
   Timer {
-    id: wiredMonitorRestartTimer
+    id: linkMonitorRestartTimer
     interval: 5000
-    onTriggered: wiredMonitorProcess.running = true
+    onTriggered: linkMonitorProcess.running = true
   }
 
   Timer {

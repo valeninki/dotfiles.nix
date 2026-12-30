@@ -1,1 +1,2 @@
-Connected network                  Home Wi-Fi
+            State                 connected
+            Connected network     Home Wi-Fi

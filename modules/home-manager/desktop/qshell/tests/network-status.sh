@@ -10,7 +10,7 @@ cat >>"$stub_dir/iwctl" <<'EOF'
 set -euo pipefail
 
 case "${TEST_MODE:-}:$1:$2" in
-  connected:device:list | station-failure:device:list)
+  connected:device:list | connecting:device:list | disconnected:device:list | station-failure:device:list)
     cat "$FIXTURE_DIR/device-on.txt"
     ;;
   off:device:list)
@@ -39,6 +39,12 @@ case "${TEST_MODE:-}:$1:$2" in
     ;;
   connected:station:wlan0 | off-before-on:station:wlan1 | ap-before-station:station:wlan1)
     cat "$FIXTURE_DIR/station-connected.txt"
+    ;;
+  connecting:station:wlan0)
+    sed 's/ connected$/ connecting/' "$FIXTURE_DIR/station-connected.txt"
+    ;;
+  disconnected:station:wlan0)
+    printf 'State                 disconnected\n'
     ;;
   station-failure:station:wlan0)
     exit 1
@@ -69,9 +75,11 @@ run_case() {
   fi
 }
 
-run_case connected $'Home Wi-Fi\non\nwlan0'
-run_case off-before-on $'Home Wi-Fi\non\nwlan1'
-run_case ap-before-station $'Home Wi-Fi\non\nwlan1'
-run_case station-failure $'Disconnected\non\nwlan0'
-run_case off $'Wi-Fi off\noff\nwlan0'
-run_case none $'Wi-Fi off\noff'
+run_case connected $'Home Wi-Fi\non\nwlan0\nconnected'
+run_case connecting $'Home Wi-Fi\non\nwlan0\nconnecting'
+run_case disconnected $'Disconnected\non\nwlan0\ndisconnected'
+run_case off-before-on $'Home Wi-Fi\non\nwlan1\nconnected'
+run_case ap-before-station $'Home Wi-Fi\non\nwlan1\nconnected'
+run_case station-failure $'Disconnected\non\nwlan0\ndisconnected'
+run_case off $'Wi-Fi off\noff\nwlan0\noff'
+run_case none $'Wi-Fi off\noff\n\noff'

@@ -28,6 +28,12 @@ PanelWindow {
   implicitHeight: 50
   color: "transparent"
 
+  readonly property string wiredIconText: backend.wiredState === "disconnected" ? "󰈂"
+    : backend.wiredState === "no-ipv4" ? "󰈀 󰋗"
+    : backend.wiredState === "degraded" ? "󰈀 󰀦" : "󰈀"
+  readonly property color wiredIconColor: backend.wiredState === "disconnected" ? runtimeConfig.base08
+    : backend.wiredState === "connected" ? runtimeConfig.base05 : runtimeConfig.base0A
+
   function iconFor(appId) {
     const normalized = appId.toLowerCase()
     if (normalized.includes("firefox"))
@@ -223,17 +229,24 @@ PanelWindow {
         Text {
           id: networkIcon
           anchors.verticalCenter: parent.verticalCenter
-          text: "󰤨"
+          text: root.backend.activeNetwork === "wired" ? root.wiredIconText
+            : root.backend.activeNetwork === "none" ? "󰤮"
+            : root.backend.networkState === "connected" ? "󰤨" : "󰤯"
           font.pixelSize: 14
-          color: root.runtimeConfig.base05
+          color: root.backend.activeNetwork === "wired" ? root.wiredIconColor
+            : root.backend.activeNetwork === "none" ? root.runtimeConfig.base08
+            : root.backend.networkState === "connected" ? root.runtimeConfig.base05
+            : root.runtimeConfig.base0A
         }
 
         MouseArea {
           anchors.fill: parent
           onClicked: {
             root.popupCoordinator.togglePopup("network")
-            if (root.popupCoordinator.activePopup === "network")
+            if (root.popupCoordinator.activePopup === "network") {
+              root.backend.refreshWired()
               root.backend.refreshNetwork()
+            }
           }
         }
 
@@ -272,43 +285,68 @@ PanelWindow {
             color: root.runtimeConfig.base00
             radius: 8
 
-            Row {
+            Column {
               id: networkPopupContent
               anchors.centerIn: parent
               width: parent.width - 28
-              spacing: 12
+              spacing: 10
 
               Text {
-                width: parent.width - networkToggle.width - parent.spacing
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.backend.networkTooltipString
+                visible: root.runtimeConfig.wiredEnabled
+                width: parent.width
+                // Fixed size: a popup resized while open keeps showing its old frame.
+                height: 52
+                verticalAlignment: Text.AlignVCenter
+                text: root.backend.wiredTooltipString
                 color: root.runtimeConfig.base05
+                font.family: "monospace"
                 font.pixelSize: 13
                 elide: Text.ElideRight
               }
 
               Rectangle {
-                id: networkToggle
-                anchors.verticalCenter: parent.verticalCenter
-                width: 38
-                height: 20
-                radius: 10
-                color: root.backend.networkEnabled
-                  ? root.runtimeConfig.base0D
-                  : root.runtimeConfig.base02
+                visible: root.runtimeConfig.wiredEnabled
+                width: parent.width
+                height: 1
+                color: root.runtimeConfig.base02
+              }
 
-                Rectangle {
+              Row {
+                width: parent.width
+                spacing: 12
+
+                Text {
+                  width: parent.width - networkToggle.width - parent.spacing
                   anchors.verticalCenter: parent.verticalCenter
-                  x: root.backend.networkEnabled ? parent.width - width - 3 : 3
-                  width: 14
-                  height: 14
-                  radius: 7
-                  color: root.runtimeConfig.base00
+                  text: root.backend.networkTooltipString
+                  color: root.runtimeConfig.base05
+                  font.pixelSize: 13
+                  elide: Text.ElideRight
                 }
 
-                MouseArea {
-                  anchors.fill: parent
-                  onClicked: root.backend.toggleNetwork()
+                Rectangle {
+                  id: networkToggle
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: 38
+                  height: 20
+                  radius: 10
+                  color: root.backend.networkEnabled
+                    ? root.runtimeConfig.base0D
+                    : root.runtimeConfig.base02
+
+                  Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: root.backend.networkEnabled ? parent.width - width - 3 : 3
+                    width: 14
+                    height: 14
+                    radius: 7
+                    color: root.runtimeConfig.base00
+                  }
+
+                  MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.backend.toggleNetwork()
+                  }
                 }
               }
             }
@@ -318,20 +356,17 @@ PanelWindow {
 
       Item {
         id: wiredItem
-        visible: root.runtimeConfig.wiredEnabled
+        // With Wi-Fi present, networkItem shows the cable as well.
+        visible: root.runtimeConfig.wiredEnabled && !root.runtimeConfig.iwdEnabled
         anchors.verticalCenter: parent.verticalCenter
         width: wiredIcon.implicitWidth
         height: wiredIcon.implicitHeight
 
         Text {
           id: wiredIcon
-          text: root.backend.wiredState === "disconnected" ? "󰈂"
-            : root.backend.wiredState === "no-ipv4" ? "󰈀 󰋗"
-            : root.backend.wiredState === "degraded" ? "󰈀 󰀦" : "󰈀"
+          text: root.wiredIconText
           font.pixelSize: 14
-          color: root.backend.wiredState === "disconnected" ? root.runtimeConfig.base08
-            : root.backend.wiredState === "connected" ? root.runtimeConfig.base05
-            : root.runtimeConfig.base0A
+          color: root.wiredIconColor
         }
 
         MouseArea {
