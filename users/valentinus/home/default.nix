@@ -30,7 +30,6 @@
       heimdall
 
       ## Monitoring Packages
-      fastfetch
       htop
       btop
       nvtopPackages.amd
@@ -116,6 +115,7 @@
     home-manager = {
       enable = true;
     };
+    fastfetch.enable = true;
   };
 
   valentinus.apps.obsidian = {

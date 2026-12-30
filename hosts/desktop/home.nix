@@ -1,20 +1,61 @@
-{ inputs, ... }:
+{ inputs, pkgs, ... }:
 
 {
   imports = [
     inputs.steam-tui.homeManagerModules.default
   ];
 
-  programs.steam-tui = {
-    enable = true;
-  };
+  programs = {
+    steam-tui = {
+      enable = true;
+    };
 
-  programs.cargo = {
-    enable = true;
-    package = null;
-    settings = {
-      build.jobs = 6;
-      profile.dev.debug = "line-tables-only";
+    cargo = {
+      enable = true;
+      package = null;
+      settings = {
+        build.jobs = 6;
+        profile.dev.debug = "line-tables-only";
+      };
+    };
+
+    # Every ZFS dataset counts as its own disk, so the default disk module hides
+    # the real usage; show the pools instead.
+    fastfetch = {
+      package = pkgs.fastfetch.override { zfsSupport = true; };
+      settings.modules = [
+        "title"
+        "separator"
+        "os"
+        "host"
+        "kernel"
+        "uptime"
+        "packages"
+        "shell"
+        "display"
+        "de"
+        "wm"
+        "wmtheme"
+        "theme"
+        "icons"
+        "font"
+        "cursor"
+        "terminal"
+        "terminalfont"
+        "cpu"
+        "gpu"
+        "memory"
+        "swap"
+        {
+          type = "zpool";
+          key = "Pool ({name})";
+          format = "{size-used} / {size-total} ({used-percentage})";
+        }
+        "localip"
+        "locale"
+        "break"
+        "colors"
+      ];
     };
   };
 
