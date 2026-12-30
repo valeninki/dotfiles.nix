@@ -11,6 +11,7 @@
         canTouchEfiVariables = true;
         efiSysMountPoint = "/boot";
       };
+      timeout = 1;
     };
     binfmt = {
       emulatedSystems = [ "aarch64-linux" ];
@@ -31,7 +32,18 @@
     };
   };
 
-  services.scx-loader.config.default_sched = "scx_lavd";
+  services = {
+    scx-loader.config.default_sched = "scx_lavd";
+    btrfs.autoScrub = {
+      enable = true;
+      fileSystems = [ "/" ];
+    };
+  };
+
+  # greetd is Type=idle, so a pending wait-online job delays the login prompt.
+  systemd.network.wait-online.enable = false;
+
+  nix.optimise.dates = [ "weekly" ];
 
   # Folder colour of the Papirus icon theme, chosen for this host. Stylix
   # installs the resulting package (stylix.icons.package).
