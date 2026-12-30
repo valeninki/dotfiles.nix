@@ -36,9 +36,13 @@
   # Folder colour of the Papirus icon theme, chosen for this host. Stylix
   # installs the resulting package (stylix.icons.package).
   stylix = {
-    icons.package = pkgs.papirus-icon-theme.override {
-      color = "carmine";
-    };
+    # Skipping fixup cuts four minutes from this uncached build; the icons are
+    # identical.
+    icons.package =
+      (pkgs.papirus-icon-theme.override {
+        color = "carmine";
+      }).overrideAttrs
+        { dontFixup = true; };
   };
 
   security = {

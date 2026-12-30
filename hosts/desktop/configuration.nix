@@ -66,9 +66,13 @@
 
   stylix = {
     image = ../../assets/Wallpapers/1920x1080/snowed_mountain.png;
-    icons.package = pkgs.papirus-icon-theme.override {
-      color = "white";
-    };
+    # Skipping fixup cuts four minutes from this uncached build; the icons are
+    # identical.
+    icons.package =
+      (pkgs.papirus-icon-theme.override {
+        color = "white";
+      }).overrideAttrs
+        { dontFixup = true; };
     cursor = {
       package = pkgs.catppuccin-cursors.mochaLight;
       name = "catppuccin-mocha-light-cursors";

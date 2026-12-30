@@ -12,7 +12,10 @@
   programs.cargo = {
     enable = true;
     package = null;
-    settings.build.jobs = 6;
+    settings = {
+      build.jobs = 6;
+      profile.dev.debug = "line-tables-only";
+    };
   };
 
   valentinus.desktop.quickshell = {
