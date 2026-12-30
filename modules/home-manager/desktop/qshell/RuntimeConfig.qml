@@ -31,5 +31,6 @@ QtObject {
   readonly property string shell: "@shell@"
   readonly property string swaymsg: "@swaymsg@"
   readonly property string systemdRun: "@systemdRun@"
+  readonly property string udevadm: "@udevadm@"
   readonly property string wiredStatus: "@wiredStatus@"
 }

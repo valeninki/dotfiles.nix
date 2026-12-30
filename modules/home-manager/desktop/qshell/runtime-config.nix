@@ -71,5 +71,6 @@ pkgs.replaceVars ./RuntimeConfig.qml {
   shell = lib.getExe pkgs.bash;
   swaymsg = lib.getExe' pkgs.sway "swaymsg";
   systemdRun = lib.getExe' pkgs.systemd "systemd-run";
+  udevadm = lib.getExe' pkgs.systemd "udevadm";
   wiredStatus = lib.getExe wiredStatus;
 }

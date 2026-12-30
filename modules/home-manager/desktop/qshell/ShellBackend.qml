@@ -406,6 +406,22 @@ Scope {
   }
 
   Process {
+    id: brightnessMonitorProcess
+    command: [ root.runtimeConfig.udevadm, "monitor", "--udev", "--subsystem-match=backlight" ]
+    running: root.runtimeConfig.backlightEnabled
+
+    stdout: SplitParser {
+      onRead: root.refreshBrightness()
+    }
+
+    onStarted: root.refreshBrightness()
+    onRunningChanged: {
+      if (!running)
+        brightnessMonitorRestartTimer.start()
+    }
+  }
+
+  Process {
     id: brightnessAdjustProcess
   }
 
@@ -617,13 +633,10 @@ Scope {
     }
   }
 
-  // Frequent queries also catch brightness changes made outside the shell.
   Timer {
-    interval: 750
-    running: root.runtimeConfig.backlightEnabled
-    repeat: true
-    triggeredOnStart: true
-    onTriggered: root.refreshBrightness()
+    id: brightnessMonitorRestartTimer
+    interval: 5000
+    onTriggered: brightnessMonitorProcess.running = true
   }
 
   Timer {
