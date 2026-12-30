@@ -13,9 +13,6 @@
       };
       timeout = 1;
     };
-    binfmt = {
-      emulatedSystems = [ "aarch64-linux" ];
-    };
   };
 
   networking = {
