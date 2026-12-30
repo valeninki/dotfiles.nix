@@ -68,7 +68,9 @@ Scope {
     if (!notification)
       return ""
     const icon = notification.image || notification.appIcon || ""
-    return icon ? (icon.includes("://") || icon.startsWith("/") ? icon : "image://icon/" + icon) : ""
+    if (icon.startsWith("/"))
+      return "file://" + icon.split("/").map(encodeURIComponent).join("/")
+    return icon ? (icon.includes("://") ? icon : "image://icon/" + icon) : ""
   }
 
   function makeToastSnapshot(notification, key) {
@@ -203,7 +205,7 @@ Scope {
       }
       const rowIndex = root.historyIndex(key)
       if (rowIndex !== -1) {
-        root.history.setProperty(rowIndex, "isLive", false)
+        history.setProperty(rowIndex, "isLive", false)
         root.rebuildGroups()
       }
       // Closed DBus handles do not invalidate already captured toast snapshots.
