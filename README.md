@@ -180,7 +180,6 @@ Security is treated as a first-class concern: `sudo` is disabled in favor of `do
 │   ├── secrets.yaml         # Legacy: AWG keys, Garage tokens
 │   ├── host-secrets.yaml    # Legacy: Pi password hashes, AWG obfuscation params
 │   ├── attic.yaml           # Attic pull token
-│   ├── pi-cups.yaml         # CUPS admin password for the Pi container
 │   └── migrate-host-scoped.sh
 ├── users/
 │   └── valentinus/          # desktop + thinkpad (full-desktop home-manager)
@@ -284,7 +283,6 @@ host key. The files in `secrets/` today:
 | `secrets.yaml` | desktop, thinkpad, pi, retired key | AWG private keys, Garage tokens |
 | `host-secrets.yaml` | desktop, thinkpad, pi, retired key | Pi password hashes, AWG obfuscation parameters |
 | `attic.yaml` | desktop, thinkpad, pi, retired key | Attic pull token |
-| `pi-cups.yaml` | pi | CUPS admin password and its yescrypt hash |
 
 `.sops.yaml` (first matching rule wins) already encrypts new or re-keyed files
 per host: `desktop.yaml` and `attic.yaml` to desktop, `thinkpad.yaml` to
@@ -301,8 +299,7 @@ doas env PATH="$PATH" \
   sops secrets/<file>.yaml
 ```
 
-The CUPS admin password (user `cupsadmin`) is read the same way on the Pi with
-`sops decrypt --extract '["cups"]["admin_password"]' secrets/pi-cups.yaml`.
+The CUPS admin (user `cupsadmin`) shares `berry`'s password on the Pi.
 
 ### Migrating to host-scoped files
 
@@ -349,9 +346,9 @@ ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub
 sops updatekeys secrets/<file>.yaml
 ```
 
-A file with a single recipient (`pi-cups.yaml` now; after the migration also
-`desktop.yaml`, `thinkpad.yaml`, `pi.yaml`, and `attic.yaml`) can only be
-re-keyed with that host's old key.
+A file with a single recipient (after the migration, `desktop.yaml`,
+`thinkpad.yaml`, `pi.yaml`, and `attic.yaml`) can only be re-keyed with that
+host's old key.
 Back up `/etc/ssh/ssh_host_ed25519_key` before reinstalling, or add an offline
 administrative age key to every rule in `.sops.yaml`.
 

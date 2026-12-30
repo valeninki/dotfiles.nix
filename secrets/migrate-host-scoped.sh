@@ -90,7 +90,6 @@ expect secrets/attic.yaml "$desktop"
 expect secrets/thinkpad.yaml "$thinkpad"
 expect secrets/awg-client.yaml "$desktop" "$thinkpad"
 expect secrets/pi.yaml "$pi"
-expect secrets/pi-cups.yaml "$pi"
 
 # Desktop reads back its own files and compares them with the legacy values
 # without printing either.
@@ -106,7 +105,7 @@ same secrets/awg-client.yaml "$awg_client_doc"
 
 # The thinkpad and pi files must stay unreadable here; check them on their own
 # hosts with `sops decrypt secrets/<file>.yaml >/dev/null`.
-for f in secrets/thinkpad.yaml secrets/pi.yaml secrets/pi-cups.yaml; do
+for f in secrets/thinkpad.yaml secrets/pi.yaml; do
   if sops decrypt "$f" >/dev/null 2>&1; then
     echo "$f: decrypts on desktop, which is not a recipient" >&2
     exit 1

@@ -6,12 +6,6 @@
 }:
 
 {
-  # Only the hash is deployed; the plaintext beside it is for the administrator.
-  sops.secrets."cups/admin_password_hash" = {
-    sopsFile = ../../secrets/pi-cups.yaml;
-    mode = "0400";
-  };
-
   services.udev.extraRules = ''
     SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="232b", ATTRS{idProduct}=="a43c", ACTION=="add", MODE="0660", GROUP="lp", SYMLINK+="pantum-printer", TAG+="systemd", ENV{SYSTEMD_WANTS}="pantum-hotplug.service"
   '';
@@ -24,7 +18,7 @@
   systemd.services.pantum-hotplug = {
     serviceConfig.Type = "oneshot";
     script = ''
-      ${pkgs.nixos-container}/bin/nixos-container run pantum-cups -- bash -c 'systemctl restart ipp-usb.service && sleep 2 && cupsenable Pantum_P2500W'
+      ${pkgs.nixos-container}/bin/nixos-container run pantum-cups -- systemctl restart ipp-usb.service pantum-queue.service
     '';
   };
 
@@ -39,7 +33,7 @@
         isReadOnly = false;
       };
       "/run/secrets/cupsadmin-password" = {
-        hostPath = config.sops.secrets."cups/admin_password_hash".path;
+        hostPath = config.sops.secrets."pi/berry_password".path;
         isReadOnly = true;
       };
     };
@@ -145,10 +139,12 @@
               Allow all
             </Location>
 
+            # pantum-queue.service provisions the queue as root over the local
+            # socket; root has no password here, so it cannot log in remotely.
             <Location /admin>
               Encryption Required
               AuthType Default
-              Require user cupsadmin
+              Require user cupsadmin root
               Order deny,allow
               Deny from all
               Allow from 127.0.0.1
@@ -160,7 +156,7 @@
             <Location /admin/conf>
               Encryption Required
               AuthType Default
-              Require user cupsadmin
+              Require user cupsadmin root
               Order deny,allow
               Deny from all
               Allow from 127.0.0.1
@@ -183,14 +179,20 @@
           "cups.service"
           "ipp-usb.service"
         ];
-        path = [ pkgs.cups ];
+        path = [
+          pkgs.cups
+          pkgs.curl
+        ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
         };
+        # ipp-usb answers 503 until the printer is ready; running lpadmin before
+        # that fails and makes CUPS delete the existing queue.
         script = ''
           for _ in $(seq 30); do
-            if (echo > /dev/tcp/127.0.0.1/60000) 2>/dev/null; then
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://localhost:60000/ || true)
+            if [ "$status" != 000 ] && [ "$status" != 503 ]; then
               lpadmin -p Pantum_P2500W -v ipp://localhost:60000/ipp/print -m everywhere \
                 -D 'Pantum P2500W Laser Printer' -o PageSize=A4 -o media=A4 -E
               lpadmin -d Pantum_P2500W
