@@ -101,7 +101,14 @@ in
     };
 
     systemd.user.services.quickshell = {
-      Unit.PartOf = [ "sway-session.target" ];
+      Unit = {
+        PartOf = [ "sway-session.target" ];
+        # Home Manager restarts a service only when its unit file changes, and
+        # a running shell does not pick up new QML.
+        X-Restart-Triggers = map (file: "${file.source}") (lib.attrValues qmlConfigFiles) ++ [
+          "${runtimeConfig}"
+        ];
+      };
       Service = {
         ExecStart = lib.mkForce (lib.getExe quickshellForSway);
         RestartSec = 2;
