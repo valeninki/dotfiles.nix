@@ -37,8 +37,20 @@
     };
   };
 
-  # greetd is Type=idle, so a pending wait-online job delays the login prompt.
-  systemd.network.wait-online.enable = false;
+  systemd.network = {
+    # greetd is Type=idle, so a pending wait-online job delays the login prompt.
+    wait-online.enable = false;
+
+    # Tailscale also routes the home LAN; prefer the direct link when wired.
+    networks."99-ethernet-default-dhcp".routingPolicyRules = [
+      {
+        To = "10.10.10.0/24";
+        Table = "main";
+        SuppressPrefixLength = 0;
+        Priority = 5200;
+      }
+    ];
+  };
 
   nix.optimise.dates = [ "weekly" ];
 
